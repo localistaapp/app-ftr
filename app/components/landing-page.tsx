@@ -1,12 +1,27 @@
 import {
-  createContext,
-  useContext,
   useEffect,
   useRef,
   useState,
   type CSSProperties,
   type ReactNode,
+  type RefObject,
 } from "react";
+import { useNavigate } from "react-router";
+
+import { normalizeProfileName, profileNameError, profileNameMaxLength } from "~/lib/profile-name";
+
+import { stepUrl } from "./profile-wizard";
+import {
+  Eyebrow,
+  TypeContext,
+  buttonClass,
+  container,
+  typefaces,
+  useType,
+  type Typeface,
+} from "./ui/typeface";
+
+export { classicFontLinks, editorialFontLinks, type Typeface } from "./ui/typeface";
 
 /**
  * "light": the original design, a pale hero.
@@ -14,114 +29,6 @@ import {
  * light text, light buttons and a quieter background animation.
  */
 export type HeroTheme = "light" | "dark";
-
-/**
- * "classic": Source Serif 4 headlines, Inter everywhere else.
- * "editorial": Instrument Serif headlines (with italic accents), Instrument
- * Sans body text and Geist Mono buttons and labels. The font families are
- * swapped by the `.type-editorial` class in app.css; a route using this
- * typeface must load the fonts (see `editorialFontLinks`).
- */
-export type Typeface = "classic" | "editorial";
-
-/** Fonts for the "classic" typeface: Inter and Source Serif 4. */
-export const classicFontLinks = [
-  { rel: "preconnect", href: "https://fonts.googleapis.com" },
-  { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" as const },
-  {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap",
-  },
-];
-
-/** Fonts for the "editorial" typeface: Instrument Serif, Instrument Sans, Geist Mono. */
-export const editorialFontLinks = [
-  { rel: "preconnect", href: "https://fonts.googleapis.com" },
-  { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" as const },
-  {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400..700&family=Geist+Mono:wght@400..600&display=swap",
-  },
-];
-
-// Per-typeface sizes and weights. Instrument Serif comes in one weight and is
-// condensed, so it is set larger and never bold.
-const typefaces = {
-  classic: {
-    root: "",
-    display: "font-serif font-bold",
-    accent: "",
-    h1: "text-[36px] leading-[1.1] tracking-[-0.5px] sm:text-[60px] sm:tracking-[-1px]",
-    h2: "text-[28px] leading-[1.18] sm:text-[42px]",
-    closingH2: "text-[30px] leading-[1.15] sm:text-[46px]",
-    cardTitle: "text-[22px] leading-[1.25] sm:text-[25px]",
-    storyTitle: "text-[22px] leading-[1.3]",
-    stepNumber: "text-[32px]",
-    eyebrow: "text-sm font-semibold tracking-[0.08em]",
-    button: {
-      shape: {
-        nav: "min-h-11 rounded-[10px] px-[18px] py-[11px]",
-        form: "min-h-[52px] rounded-xl px-6 text-base font-semibold",
-        page: "min-h-12 rounded-xl px-[22px] text-base font-semibold",
-      },
-      onLight: "bg-brand !text-white",
-      onDark: "bg-leaf !text-brand",
-    },
-    field: "rounded-xl px-3.5",
-    lead: "text-[17px] leading-[1.6] sm:text-xl",
-    intro: "text-base sm:text-lg",
-    closingLead: "text-base sm:text-[19px]",
-  },
-  editorial: {
-    root: "type-editorial",
-    display: "font-serif font-normal",
-    accent: "italic",
-    h1: "text-[40px] leading-[1.04] tracking-[-0.01em] sm:text-[64px] sm:leading-[1.02] sm:tracking-[-0.015em]",
-    h2: "text-[34px] leading-[1.06] tracking-[-0.01em] sm:text-[56px] sm:leading-[1.04]",
-    closingH2: "text-[36px] leading-[1.04] tracking-[-0.01em] sm:text-[64px] sm:leading-[1.02]",
-    cardTitle: "text-[26px] leading-[1.1] sm:text-[30px]",
-    storyTitle: "text-[24px] leading-[1.14] sm:text-[28px] sm:leading-[1.12]",
-    stepNumber: "text-[44px] italic leading-none",
-    eyebrow: "font-cta text-xs font-medium tracking-[0.16em]",
-    // Glass buttons (see .glass-* in app.css) with 12px corners: pills are
-    // kept for tags and badges, so actions and labels never share a shape.
-    // Sentence case, semibold sans, tight tracking, roomy horizontal padding.
-    button: {
-      shape: {
-        nav: "min-h-11 rounded-xl px-6 text-[15px] font-semibold tracking-[-0.01em]",
-        form: "min-h-[52px] rounded-xl px-7 text-base font-semibold tracking-[-0.01em]",
-        page: "min-h-[52px] rounded-xl px-7 text-base font-semibold tracking-[-0.01em]",
-      },
-      onLight: "glass-brand !text-white",
-      onDark: "glass-on-dark !text-white",
-    },
-    field: "rounded-xl px-4",
-    // Lead and intro paragraphs match the body text size (16px on phones,
-    // 17px from sm up), so all paragraphs read as one voice.
-    lead: "text-base leading-[1.6] sm:text-[17px]",
-    intro: "text-base leading-[1.6] sm:text-[17px]",
-    closingLead: "text-base leading-[1.6] sm:text-[17px]",
-  },
-} as const;
-
-type TypeStyles = (typeof typefaces)[Typeface];
-const TypeContext = createContext<TypeStyles>(typefaces.classic);
-const useType = () => useContext(TypeContext);
-
-const container = "mx-auto max-w-[1200px] px-6";
-
-type ButtonSize = keyof TypeStyles["button"]["shape"];
-
-/** Classes for a button or button-styled link, by size and the background it sits on. */
-function buttonClass(t: TypeStyles, size: ButtonSize, surface: "light" | "dark") {
-  const skin = surface === "dark" ? t.button.onDark : t.button.onLight;
-  return `inline-flex cursor-pointer items-center justify-center no-underline ${t.button.shape[size]} ${skin}`;
-}
-
-function Eyebrow({ children }: { children: ReactNode }) {
-  const t = useType();
-  return <p className={`m-0 uppercase text-pine ${t.eyebrow}`}>{children}</p>;
-}
 
 function SectionHeading({ children }: { children: ReactNode }) {
   const t = useType();
@@ -304,42 +211,172 @@ function NameClaimForm({
 }) {
   const dark = variant === "dark";
   const t = useType();
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const confirm = useRef<HTMLDialogElement>(null);
+  const errorId = `${id}-error`;
   return (
-    <form
-      className={`flex w-full max-w-[560px] flex-wrap gap-3 ${centered ? "justify-center" : ""}`}
-      onSubmit={(e) => e.preventDefault()}
-    >
-      <label htmlFor={id} className="sr-only">
-        Choose your profile name
-      </label>
-      <div
-        className={`flex min-h-[52px] flex-[1_1_260px] items-center bg-white ${t.field} ${
-          dark ? "" : "border border-field"
-        }`}
+    <>
+      <form
+        noValidate
+        className={`flex w-full max-w-[560px] flex-wrap items-start gap-3 ${centered ? "justify-center" : ""}`}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const value = input.current?.value ?? "";
+          const problem = profileNameError(value);
+          if (problem) {
+            setError(problem);
+            input.current?.focus();
+            return;
+          }
+          setName(normalizeProfileName(value));
+          confirm.current?.showModal();
+        }}
       >
-        <span className="text-base text-muted">forte.work/</span>
-        <div className="relative flex min-w-0 flex-1 self-stretch">
-          {/* The real placeholder stays for screen readers but is invisible;
-              the animated names show in its place until something is typed. */}
-          <input
-            id={id}
-            type="text"
-            placeholder="yourname"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            className="min-w-0 flex-1 bg-transparent px-0.5 py-3.5 text-base text-ink outline-none placeholder:text-transparent"
-          />
-          <NameRotator />
+        <label htmlFor={id} className="sr-only">
+          Choose your profile name
+        </label>
+        <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-2">
+          <div
+            className={`flex min-h-[52px] items-center bg-white ${t.field} ${
+              dark
+                ? error
+                  ? "ring-2 ring-alert-on-dark"
+                  : ""
+                : error
+                  ? "border border-alert ring-1 ring-alert"
+                  : "border border-field"
+            }`}
+          >
+            <span className="text-base text-muted">forte.work/</span>
+            <div className="relative flex min-w-0 flex-1 self-stretch">
+              {/* The real placeholder stays for screen readers but is invisible;
+                  the animated names show in its place until something is typed. */}
+              <input
+                ref={input}
+                id={id}
+                type="text"
+                placeholder="yourname"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={profileNameMaxLength}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={errorId}
+                onChange={(e) => {
+                  // Once an error is showing, keep it current as they fix it.
+                  if (error) setError(profileNameError(e.target.value));
+                }}
+                className="min-w-0 flex-1 bg-transparent px-0.5 py-3.5 text-base text-ink outline-none placeholder:text-transparent"
+              />
+              {!error && <NameRotator />}
+            </div>
+          </div>
+          <p
+            id={errorId}
+            aria-live="polite"
+            className={`m-0 flex items-start gap-1.5 text-left leading-[1.4] text-[15px] font-medium ${
+              dark ? "text-alert-on-dark" : "text-alert"
+            } ${error ? "" : "hidden"}`}
+          >
+            {error && (
+              <>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.25"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                  className="mt-[2px] shrink-0"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7.5v5.5M12 16.5h.01" />
+                </svg>
+                {error}
+              </>
+            )}
+          </p>
         </div>
-      </div>
-      <button
-        type="submit"
-        className={`w-full sm:w-auto ${buttonClass(t, "form", variant)}`}
-      >
-        Claim your profile
-      </button>
-    </form>
+        <button
+          type="submit"
+          className={`w-full sm:w-auto ${buttonClass(t, "form", variant)}`}
+        >
+          Claim your profile
+        </button>
+      </form>
+      <ConfirmProfileDialog ref={confirm} id={`${id}-confirm`} name={name} />
+    </>
+  );
+}
+
+/**
+ * Asks the person to confirm their profile URL before creating it. A native
+ * modal <dialog> (focus trap, Escape to cancel, inert page) inside a
+ * translucent glass frame. Continue is focused by default.
+ */
+function ConfirmProfileDialog({
+  ref,
+  id,
+  name,
+}: {
+  ref: RefObject<HTMLDialogElement | null>;
+  id: string;
+  name: string;
+}) {
+  const t = useType();
+  const navigate = useNavigate();
+  const titleId = `${id}-title`;
+  const descId = `${id}-desc`;
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      aria-describedby={descId}
+      className="confirm-dialog glass-frame m-auto w-[min(100%-32px,480px)] max-w-none rounded-[28px] p-2 text-ink backdrop:bg-forest/40 backdrop:backdrop-blur-[2px]"
+      // Clicking the dimmed backdrop (the dialog element itself) cancels.
+      onClick={(e) => {
+        if (e.target === e.currentTarget) ref.current?.close("cancel");
+      }}
+      onClose={(e) => {
+        if (e.currentTarget.returnValue === "continue") navigate(stepUrl(name, 1));
+      }}
+    >
+      <form method="dialog" className="flex flex-col gap-5 rounded-[20px] bg-white p-6 sm:p-8">
+        <div className="flex flex-col gap-3">
+          <Eyebrow>Almost there</Eyebrow>
+          <h2 id={titleId} className={`m-0 text-forest ${t.display} ${t.cardTitle}`}>
+            Create your <span className={t.accent}>Forte profile?</span>
+          </h2>
+          <p id={descId} className="m-0 text-body">
+            You will now be creating your Forte profile with the URL
+          </p>
+          <p className="m-0 rounded-xl border border-edge bg-mist px-4 py-3 text-base break-all">
+            <span className="text-muted">forte.work/</span>
+            <span className="font-semibold text-forest">{name}</span>
+          </p>
+          <p className="m-0 text-[15px] text-muted">Do you want to continue?</p>
+        </div>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+          <button
+            value="cancel"
+            className="inline-flex min-h-[52px] cursor-pointer items-center justify-center rounded-xl px-6 text-base font-semibold tracking-[-0.01em] text-forest transition-colors hover:bg-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine"
+          >
+            Cancel
+          </button>
+          <button
+            value="continue"
+            autoFocus
+            className={`w-full sm:w-auto ${buttonClass(t, "form", "light")}`}
+          >
+            Continue
+          </button>
+        </div>
+      </form>
+    </dialog>
   );
 }
 

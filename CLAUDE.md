@@ -33,9 +33,9 @@ Put Express middleware that needs TypeScript or app imports in `server/app.ts`; 
 
 ## Homepage and design system
 
-**Routes.** `/` (`app/routes/home.tsx`) is the live homepage. `/v1` and `/v2` are `noindex` design experiments kept for comparison; `/test` is the template's routing demo. All three landing routes render one shared component, `LandingPage` in `app/components/landing-page.tsx`, so content edits there change every version.
+**Routes.** `/` (`app/routes/home.tsx`) is the live homepage. `/v1` and `/v2` are `noindex` design experiments kept for comparison; `/test` is the template's routing demo. `/create-profile?name=<url-encoded name>&step=<1–3>` (`noindex`) is the sign-up wizard (`ProfileWizard` in `app/components/profile-wizard.tsx`), reached from the homepage's claim confirmation dialog; its loader redirects home without a name, and the step lives in the URL so each step is server-rendered. All three landing routes render one shared component, `LandingPage` in `app/components/landing-page.tsx`, so content edits there change every version.
 
-**`LandingPage` options.** `heroTheme`: `"light"` (pale hero) or `"dark"` (hero on the brand colour). `typeface`: `"classic"` (Source Serif 4 + Inter, solid buttons) or `"editorial"` (Instrument Serif headlines with italic accents, Instrument Sans body, Geist Mono small labels, glass buttons). `/` uses dark + editorial. Sizes, weights, button shapes and field shapes per typeface live in the `typefaces` object; hero colours per theme in `heroText`. A route using a typeface must load its fonts with `links` (`editorialFontLinks` or `classicFontLinks`).
+**`LandingPage` options.** `heroTheme`: `"light"` (pale hero) or `"dark"` (hero on the brand colour). `typeface`: `"classic"` (Source Serif 4 + Inter, solid buttons) or `"editorial"` (Instrument Serif headlines with italic accents, Instrument Sans body, Geist Mono small labels, glass buttons). `/` uses dark + editorial. Sizes, weights, button shapes and field shapes per typeface live in the `typefaces` object (`app/components/ui/typeface.tsx`); hero colours per theme in `heroText`. A route using a typeface must load its fonts with `links` (`editorialFontLinks` or `classicFontLinks`).
 
 **Colours.** Tokens are in `@theme` in `app/app.css`. `--color-brand` (#173d39) colours buttons, the dark hero and the closing banner; change it there to restyle them all. The other greens (`forest`, `pine`, `mint`, `sage`, …) are fixed values.
 
@@ -62,7 +62,7 @@ New pages should look like the homepage (`/`, editorial typeface on a dark brand
 **Setup for any new page.**
 - Add `export const links = () => editorialFontLinks;` to the route.
 - Wrap the page in `bg-white font-sans text-base leading-[1.6] text-ink sm:text-[17px] type-editorial`. The `.type-editorial` class swaps the font families.
-- Today `buttonClass`, `typefaces`, `SiteHeader` and the other helpers are private to `landing-page.tsx`. When a second page needs them, move them into shared modules (e.g. `app/components/ui/`) and import them, rather than copying class strings.
+- Wrap the page in `<TypeContext.Provider value={typefaces.editorial}>` and import `buttonClass`, `Eyebrow`, `container` and `useType` from `app/components/ui/typeface.tsx`; don't copy class strings. `SiteHeader` and the other landing helpers are still private to `landing-page.tsx`: move them into `app/components/ui/` when another page needs them.
 
 **Fonts** (Google Fonts, loaded by `editorialFontLinks`):
 
