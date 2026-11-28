@@ -1,19 +1,22 @@
-import { valueFromExpressContext } from "~/context";
+import { LandingPage, editorialFontLinks } from "~/components/landing-page";
 
 import type { Route } from "./+types/home";
-import { Welcome } from "../welcome/welcome";
+
+// The homepage: dark brand hero with editorial typography (the design first
+// tried at /v2). /v1 and /v2 remain as design experiments.
+export const links: Route.LinksFunction = () => editorialFontLinks;
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "New React Router App" },
-    { name: "description", content: "Welcome to React Router!" },
+    { title: "Forte — Standout stories from real builders" },
+    {
+      name: "description",
+      content:
+        "Share true stories of the calls you've made, get them depth-checked, and get noticed by the people who hire.",
+    },
   ];
 }
 
-export function loader({ context }: Route.LoaderArgs) {
-  return { message: context.get(valueFromExpressContext) };
-}
-
-export default function Home({ loaderData }: Route.ComponentProps) {
-  return <Welcome message={loaderData.message} />;
+export default function Home() {
+  return <LandingPage heroTheme="dark" typeface="editorial" />;
 }

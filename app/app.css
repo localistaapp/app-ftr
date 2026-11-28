@@ -3,6 +3,31 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-serif: "Source Serif 4", Georgia, serif;
+  /* Buttons and small labels; same as body text unless a typeface overrides it */
+  --font-cta: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /*
+   * Brand colour: buttons and the closing "Claim" banner.
+   * Change it here to restyle them all (bg-brand / text-brand).
+   */
+  --color-brand: #173d39;
+
+  /* Forte palette */
+  --color-forest: #002716;
+  --color-pine: #0e4a30;
+  --color-ink: #16211b;
+  --color-body: #3b4a41;
+  --color-muted: #55615a;
+  --color-strike: #8a968e;
+  --color-mist: #f4f7f4;
+  --color-paper: #f7f7f5;
+  --color-line: #e3eae5;
+  --color-edge: #dce5df;
+  --color-field: #c5d3c9;
+  --color-mint: #e6f0e8;
+  --color-sage: #dce8df;
+  --color-leaf: #9fd3ae;
 }
 
 html,
@@ -12,4 +37,206 @@ body {
   @media (prefers-color-scheme: dark) {
     color-scheme: dark;
   }
+}
+
+/*
+ * Editorial typeface (used by /v2). Swaps the font families for everything
+ * inside the element; the fonts themselves are loaded by the route.
+ */
+.type-editorial {
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-cta: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/*
+ * Glass buttons (used by /v2). A translucent fill with a soft top-to-bottom
+ * gradient, a thin dark edge (37% black, the same on every button), an inner
+ * highlight along the top edge and a soft drop shadow. In the components layer so utilities can still override.
+ *   .glass-on-dark  for dark backgrounds (hero, closing banner)
+ *   .glass-brand    for light backgrounds: a dark brand-coloured pill
+ */
+@layer components {
+  .glass-on-dark,
+  .glass-brand {
+    border: 1px solid var(--glass-rim, rgb(0 0 0 / 0.37));
+    background: linear-gradient(180deg, var(--glass-top), var(--glass-bottom));
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      inset 0 -1px 0 rgb(0 0 0 / 0.12),
+      0 8px 24px -12px var(--glass-shadow);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    transition:
+      background 160ms ease,
+      border-color 160ms ease,
+      transform 160ms ease;
+  }
+  .glass-on-dark:active,
+  .glass-brand:active {
+    transform: translateY(1px);
+  }
+  .glass-on-dark:focus-visible,
+  .glass-brand:focus-visible {
+    outline: 2px solid var(--color-leaf);
+    outline-offset: 3px;
+  }
+
+  .glass-on-dark {
+    --glass-top: rgb(255 255 255 / 0.24);
+    --glass-bottom: rgb(255 255 255 / 0.08);
+    --glass-highlight: rgb(255 255 255 / 0.4);
+    --glass-shadow: rgb(0 0 0 / 0.55);
+  }
+  .glass-on-dark:hover {
+    --glass-top: rgb(255 255 255 / 0.3);
+    --glass-bottom: rgb(255 255 255 / 0.12);
+  }
+
+  .glass-brand {
+    --glass-top: color-mix(in oklab, var(--color-brand) 78%, white);
+    --glass-bottom: var(--color-brand);
+    --glass-highlight: rgb(255 255 255 / 0.28);
+    --glass-shadow: color-mix(in oklab, var(--color-brand) 70%, transparent);
+  }
+  .glass-brand:hover {
+    --glass-top: color-mix(in oklab, var(--color-brand) 70%, white);
+  }
+}
+
+/*
+ * Rotating example names in the empty username field. Each name gets one
+ * slot of the cycle (1/12 of it, so this must match the 12 names in
+ * `exampleNames` in landing-page.tsx): it slides up into view, holds, then
+ * slides up and out as the next one comes in. Every name runs the same
+ * keyframes, started --i slots later. The first starts 0.4s in, so a name is
+ * already showing on page load. Hidden as soon as the person types.
+ */
+@keyframes nameSlot {
+  0% { transform: translateY(70%); opacity: 0; }
+  1.2%, 7.1% { transform: translateY(0); opacity: 1; }
+  8.333%, 100% { transform: translateY(-70%); opacity: 0; }
+}
+.name-rotator {
+  --slot: 1.8s; /* time each name gets, including its slide in and out */
+}
+.name-rotator > span {
+  opacity: 0;
+  animation: nameSlot calc(var(--slot) * 12) cubic-bezier(0.22, 1, 0.36, 1) infinite both;
+  animation-delay: calc(var(--i) * var(--slot) - 0.4s);
+}
+input:not(:placeholder-shown) + .name-rotator {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* No motion: just show the first name. */
+  .name-rotator > span {
+    animation: none;
+  }
+  .name-rotator > span:first-child {
+    opacity: 1;
+  }
+}
+
+/*
+ * Rotating word in the hero headline ("engineering" / "design" / "product").
+ * Same idea as the names above, at a calmer pace: each word gets 1/3 of the
+ * cycle (must match the 3 words in `headlineTracks` in landing-page.tsx).
+ * The words are stacked in one grid cell, so the slot is as wide as the
+ * longest word and the line never reflows; a line break right after the slot
+ * keeps the spare width at the end of a line, where it can't be seen.
+ * The vertical padding (cancelled by negative margins) stops the clipping
+ * box from cutting off descenders like the g in "engineering".
+ */
+@keyframes wordSlot {
+  0% { transform: translateY(55%); opacity: 0; }
+  5%, 28.5% { transform: translateY(0); opacity: 1; }
+  33.333%, 100% { transform: translateY(-55%); opacity: 0; }
+}
+.word-rotator {
+  --slot: 3s; /* time each word gets, including its slide in and out */
+  display: inline-grid;
+  overflow: clip;
+  padding: 0.1em 0 0.2em;
+  margin: -0.1em 0 -0.2em;
+}
+.word-rotator > span {
+  grid-area: 1 / 1;
+  opacity: 0;
+  animation: wordSlot calc(var(--slot) * 3) cubic-bezier(0.22, 1, 0.36, 1) infinite both;
+  animation-delay: calc(var(--i) * var(--slot) - 0.5s);
+}
+@media (prefers-reduced-motion: reduce) {
+  /* No motion: just show the first word. */
+  .word-rotator > span {
+    animation: none;
+  }
+  .word-rotator > span:first-child {
+    opacity: 1;
+  }
+}
+
+/* Mobile menu: slides in from the right; the page behind can't scroll. */
+@keyframes menuIn {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.mobile-menu[open] {
+  animation: menuIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: -24px 0 48px -24px rgb(0 0 0 / 0.35);
+}
+.mobile-menu[open]::backdrop {
+  animation: fadeIn 200ms ease-out;
+}
+html:has(.mobile-menu[open]) {
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu[open],
+  .mobile-menu[open]::backdrop {
+    animation: none;
+  }
+}
+
+/* Homepage hero: animated branch lines */
+@keyframes fxDraw {
+  from { stroke-dashoffset: 1600; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes fxMove {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+@keyframes fxTag {
+  0%, 100% { opacity: 0; }
+  12%, 55% { opacity: var(--fx-tag-peak, 0.35); }
+  70% { opacity: 0; }
+}
+/* Fainter captions for the dark hero */
+.fx-tag-soft {
+  --fx-tag-peak: 0.2;
+}
+.fx-branch {
+  stroke-dasharray: 1600;
+  stroke-dashoffset: 1600;
+  animation: fxDraw 2.8s ease-out forwards;
+}
+.fx-dot {
+  offset-rotate: 0deg;
+  animation-name: fxMove;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.fx-tag {
+  opacity: 0;
+  animation: fxTag 9s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-branch { animation: none; stroke-dashoffset: 0; }
+  .fx-dot { display: none; }
+  .fx-tag { animation: none; opacity: 0.3; }
 }
