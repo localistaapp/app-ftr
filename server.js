@@ -33,6 +33,11 @@ if (DEVELOPMENT) {
   });
 } else {
   console.log("Starting production server");
+  // Render ends HTTPS at its proxy and forwards plain HTTP with
+  // X-Forwarded-Proto: https. Trust that one hop so requests are seen as
+  // https://, matching the browser's Origin header; otherwise React Router's
+  // cross-site check rejects every form submission with 400 Bad Request.
+  app.set("trust proxy", 1);
   app.use(
     "/assets",
     express.static("build/client/assets", { immutable: true, maxAge: "1y" }),
