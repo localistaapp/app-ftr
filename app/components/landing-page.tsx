@@ -529,7 +529,7 @@ function HeroBackdrop({ theme }: { theme: HeroTheme }) {
 const steps = [
   {
     title: "Write a short story",
-    body: "A real call you made: the trade-off, what you rejected, what happened next. Templates help you start: the call I pushed back on, what I killed, the bug that taught me.",
+    body: "A real call you made: the trade-off, what you rejected, what happened next. Themes help you start: a rewrite you talked the team out of, a build vs buy call, a production issue you untangled.",
   },
   {
     title: "Get depth-checked",
@@ -541,23 +541,25 @@ const steps = [
   },
 ];
 
+// Sample stories: fictional, and like real ones they name no company and
+// give no exact figures. Tags are story themes from ft_story_themes.
 const stories = [
   {
-    tag: "The call I pushed back on",
-    title: "Migrating 2M URLs without a big-bang cutover",
-    body: "Edge-level redirects, one category at a time, and the week-two surprise.",
-    meta: "Backend · Scale · Depth-checked",
+    tag: "A rewrite you talked the team out of",
+    title: "Fixing the billing service instead of rewriting it",
+    body: "The team wanted a fresh start; the bug history pointed at two modules. What we rewrote, what we left alone, and why it shipped in weeks.",
+    meta: "Backend · Trade-off · Depth-checked",
   },
   {
-    tag: "What I killed",
-    title: "Build vs buy: retiring our in-house flag service",
-    body: "Four months of work, one engineer to keep it alive, and a hard conversation with the team.",
-    meta: "Platform · Team trade-off · Depth-checked",
+    tag: "A build vs buy decision",
+    title: "Buying feature flags, with an exit plan",
+    body: "A build plus years of upkeep against a vendor's limits, and the thin wrapper that kept us free to switch later.",
+    meta: "Platform · Build vs buy · Depth-checked",
   },
   {
-    tag: "The bug that taught me",
-    title: "The config change that crashed sale day",
-    body: "A ten-minute fix, a six-hour hunt, and why the answer was staged rollouts, not more tests.",
+    tag: "A bug that changed how I write code",
+    title: "The clock change that sent reminders an hour early",
+    body: "A timezone assumption, a quiet Sunday incident, and why every time we store is now in UTC.",
     meta: "Mobile · Reliability · Depth-checked",
   },
 ];
@@ -583,11 +585,11 @@ const trust = [
 
 const recruiterResults = [
   {
-    title: "Strangling a monolith, one checkout flow at a time",
-    meta: "Senior engineer · Bangalore · 3 stories",
+    title: "Pulling billing out of the monolith, and nothing else",
+    meta: "Senior engineer · Bengaluru · 3 stories",
   },
   {
-    title: "Why we didn't rewrite the search service",
+    title: "Making search match what people actually meant",
     meta: "Staff engineer · Remote · 5 stories",
   },
 ];
@@ -856,11 +858,11 @@ function Page({
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
                       <div className="flex size-10 items-center justify-center rounded-full bg-sage text-sm font-semibold text-forest">
-                        SA
+                        MI
                       </div>
                       <div>
-                        <p className="m-0 text-[15px] font-semibold">Sampath</p>
-                        <p className="m-0 text-[13px] text-muted">forte.work/sampath</p>
+                        <p className="m-0 text-[15px] font-semibold">Meera Iyer</p>
+                        <p className="m-0 text-[13px] text-muted">forte.work/meera</p>
                       </div>
                     </div>
                     <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-mint px-[11px] py-[5px] text-[13px] font-semibold text-forest">
@@ -869,14 +871,15 @@ function Page({
                     </span>
                   </div>
                   <h2 className={`m-0 text-ink ${t.display} ${t.cardTitle}`}>
-                    Migrating 2M URLs without a big-bang cutover
+                    Retries that stopped charging customers twice
                   </h2>
                   <p className="m-0 text-[15px] text-body">
-                    I pushed back on a single cutover and chose edge-level redirects, one category
-                    at a time. Here's what I rejected, what broke in week two, and what I'd change.
+                    Flaky mobile networks were retrying payments, and some customers paid twice. I
+                    pushed for idempotency keys instead of switching retries off. Here's what I ruled
+                    out, the edge case we missed, and what I'd do sooner.
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {["Trade-off", "CDN", "Scale"].map((t) => (
+                    {["Trade-off", "Payments", "Reliability"].map((t) => (
                       <span key={t} className="rounded-full border border-edge px-2.5 py-[3px] text-[13px] text-body">
                         {t}
                       </span>
@@ -891,8 +894,8 @@ function Page({
                     <b>Q:</b> What did you reject, and why?
                   </p>
                   <p className="m-0 text-sm text-body">
-                    "A full cutover was faster to ship, but one bad redirect map would have hit
-                    every page at once."
+                    "Switching retries off would have stopped the duplicates, but failed payments on
+                    bad networks would have quietly gone up."
                   </p>
                 </div>
               </article>
@@ -1005,12 +1008,12 @@ function Page({
                 <input
                   id="rec-search"
                   type="text"
-                  defaultValue="migration at scale, rejected a rewrite"
+                  defaultValue="payments reliability, rejected a rewrite"
                   className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none"
                 />
               </div>
               <div className="flex flex-wrap gap-2">
-                {["Backend", "10M+ users", "Depth-checked"].map((t) => (
+                {["Backend", "Payments", "Depth-checked"].map((t) => (
                   <span key={t} className="rounded-full bg-mint px-2.5 py-1 text-[13px] text-forest">
                     {t}
                   </span>
