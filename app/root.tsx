@@ -10,8 +10,13 @@ import {
 import type { Route } from "./+types/root";
 import "./app.css";
 
-// Web fonts are loaded per route (see the `links` export in each route), so
-// pages only download the fonts they actually use.
+// Site-wide icons: the Forte "F" mark. Web fonts are loaded per route (see
+// the `links` export in each route), so pages only download the fonts they use.
+export const links: Route.LinksFunction = () => [
+  { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
+  { rel: "icon", type: "image/png", sizes: "192x192", href: "/forte-icon-192.png" },
+  { rel: "apple-touch-icon", href: "/forte-icon-192.png" },
+];
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (

@@ -105,36 +105,29 @@ body {
 }
 
 /*
- * Rotating example names in the empty username field. Each name gets one
- * slot of the cycle (1/12 of it, so this must match the 12 names in
- * `exampleNames` in landing-page.tsx): it slides up into view, holds, then
- * slides up and out as the next one comes in. Every name runs the same
- * keyframes, started --i slots later. The first starts 0.4s in, so a name is
- * already showing on page load. Hidden as soon as the person types.
+ * Example names typed into the empty username field. The typing itself is
+ * done by `NameRotator` in landing-page.tsx (timings in `typing` there);
+ * this styles its caret and hides it all once the person types.
  */
-@keyframes nameSlot {
-  0% { transform: translateY(70%); opacity: 0; }
-  1.2%, 7.1% { transform: translateY(0); opacity: 1; }
-  8.333%, 100% { transform: translateY(-70%); opacity: 0; }
+@keyframes caretBlink {
+  50% { opacity: 0; }
 }
-.name-rotator {
-  --slot: 1.8s; /* time each name gets, including its slide in and out */
+.typing-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.15em;
+  margin-left: 1px;
+  background: currentColor;
+  animation: caretBlink 1s steps(1) infinite;
 }
-.name-rotator > span {
-  opacity: 0;
-  animation: nameSlot calc(var(--slot) * 12) cubic-bezier(0.22, 1, 0.36, 1) infinite both;
-  animation-delay: calc(var(--i) * var(--slot) - 0.4s);
-}
+/* Gone as soon as the field is focused or has text: the field starts empty. */
+input:focus + .name-rotator,
 input:not(:placeholder-shown) + .name-rotator {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  /* No motion: just show the first name. */
-  .name-rotator > span {
+  .typing-caret {
     animation: none;
-  }
-  .name-rotator > span:first-child {
-    opacity: 1;
   }
 }
 

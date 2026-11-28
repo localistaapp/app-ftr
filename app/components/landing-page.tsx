@@ -1,7 +1,9 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useRef,
+  useState,
   type CSSProperties,
   type ReactNode,
 } from "react";
@@ -142,10 +144,6 @@ const exampleNames = [
   "sneha",
   "arjun",
 ] as const;
-// The `nameSlot` keyframes in app.css give each name 1/12 of the cycle, so the
-// list must hold exactly 12 names; this fails to compile otherwise.
-const exactlyTwelveNames: (typeof exampleNames)["length"] extends 12 ? true : never = true;
-void exactlyTwelveNames;
 
 // Career paths cycled in the hero headline ("Fact-checked ___ stories").
 // The first one is what shows on load and with reduced motion.
@@ -240,18 +238,56 @@ function AvatarStack({ ring }: { ring: string }) {
   );
 }
 
+// Typing effect timings, in ms. Typing is quick but not instant; erasing is
+// faster still, like holding backspace.
+const typing = { perChar: 70, jitter: 40, hold: 1200, perErase: 32, pause: 260 };
+
+/**
+ * Example names "typed" into the empty username field: each name is typed
+ * out letter by letter, held, erased, then the next one is typed. Starts
+ * with the first name fully shown, so the server render matches. With
+ * reduced motion it just shows the first name. Hidden by CSS as soon as the
+ * person types (see `.name-rotator` in app.css).
+ */
 function NameRotator() {
+  const [text, setText] = useState<string>(exampleNames[0]);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let index = 0;
+    let shown: string = exampleNames[0];
+    let timer: ReturnType<typeof setTimeout>;
+
+    const erase = () => {
+      shown = shown.slice(0, -1);
+      setText(shown);
+      if (shown.length > 0) timer = setTimeout(erase, typing.perErase);
+      else {
+        index = (index + 1) % exampleNames.length;
+        timer = setTimeout(type, typing.pause);
+      }
+    };
+    const type = () => {
+      const target = exampleNames[index];
+      shown = target.slice(0, shown.length + 1);
+      setText(shown);
+      if (shown.length < target.length) {
+        timer = setTimeout(type, typing.perChar + Math.random() * typing.jitter);
+      } else timer = setTimeout(erase, typing.hold);
+    };
+
+    timer = setTimeout(erase, typing.hold);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
-    <span aria-hidden="true" className="name-rotator pointer-events-none absolute inset-0 overflow-hidden">
-      {exampleNames.map((name, i) => (
-        <span
-          key={name}
-          className="absolute inset-0 flex items-center px-0.5 text-base text-muted"
-          style={{ "--i": i } as CSSProperties}
-        >
-          {name}
-        </span>
-      ))}
+    <span
+      aria-hidden="true"
+      className="name-rotator pointer-events-none absolute inset-0 flex items-center overflow-hidden px-0.5 text-base whitespace-pre text-muted"
+    >
+      {text}
+      <span className="typing-caret" />
     </span>
   );
 }
@@ -702,7 +738,7 @@ function Page({ heroTheme }: { heroTheme: HeroTheme }) {
                 </span>
               </h1>
               <p className={`m-0 max-w-[560px] ${t.lead} ${hero.body}`}>
-                When everything's automated, judgment becomes your forte. Share true
+                When everything's automated, judgement becomes your forte. Share true
                 stories of engineering impact, get them depth-checked, and get noticed by the
                 people who hire.
               </p>
@@ -793,7 +829,7 @@ function Page({ heroTheme }: { heroTheme: HeroTheme }) {
           <div className={`${container} flex flex-col gap-12 py-16 sm:py-24`}>
             <div className="flex max-w-[680px] flex-col gap-3">
               <Eyebrow>Sample stories</Eyebrow>
-              <SectionHeading>Judgment you can read in two minutes.</SectionHeading>
+              <SectionHeading>Judgement you can read in two minutes.</SectionHeading>
             </div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-6">
               {stories.map((s) => (
@@ -817,7 +853,7 @@ function Page({ heroTheme }: { heroTheme: HeroTheme }) {
           <div className={`${container} flex flex-col gap-10 py-16 sm:py-24`}>
             <div className="flex max-w-[720px] flex-col gap-3">
               <Eyebrow>Why Forte</Eyebrow>
-              <SectionHeading>Code is cheap. Judgment isn't.</SectionHeading>
+              <SectionHeading>Code is cheap. Judgement isn't.</SectionHeading>
             </div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-6">
               <div className="flex flex-col gap-2.5 rounded-2xl bg-paper p-7">
@@ -842,7 +878,7 @@ function Page({ heroTheme }: { heroTheme: HeroTheme }) {
           <div className={`${container} flex flex-wrap items-center gap-14 py-16 sm:py-24`}>
             <div className="flex min-w-0 flex-[1_1_460px] flex-col gap-[18px]">
               <Eyebrow>For recruiters and hiring managers</Eyebrow>
-              <SectionHeading>Search proven engineering judgment.</SectionHeading>
+              <SectionHeading>Search proven engineering judgement.</SectionHeading>
               <p className={`m-0 text-body ${t.intro}`}>
                 Find builders by the decisions they've made, not the keywords they've stuffed. A
                 depth-checked story works like a pre-screen before the first call.

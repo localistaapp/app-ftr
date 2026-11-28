@@ -47,10 +47,11 @@ Put Express middleware that needs TypeScript or app imports in `server/app.ts`; 
 - Below `md` (768px) the header shows a menu button that opens a native `<dialog>` slide-in menu (`SiteHeader`).
 - Check text contrast against WCAG AA (4.5:1) when changing colours.
 
-**Animations** (CSS keyframes in `app/app.css`, all off under `prefers-reduced-motion`):
-- The headline word rotates through `headlineTracks` (`wordSlot`, built for exactly 3 words).
-- The username field cycles `exampleNames` (`nameSlot`, exactly 12 names).
-- If you change either list's length, change the keyframe percentages too; a type check in `landing-page.tsx` fails if the count is wrong.
+**Animations** (all off under `prefers-reduced-motion`):
+- The headline word rotates through `headlineTracks` (CSS keyframes `wordSlot` in `app/app.css`, built for exactly 3 words). If you change the count, change the keyframe percentages too; a type check in `landing-page.tsx` fails if it's wrong.
+- The username field types out `exampleNames` letter by letter, then erases each one (JavaScript in `NameRotator`, timings in `typing`; any number of names). It's hidden as soon as the field is focused or has text.
+
+**Icons.** The browser-tab and home-screen icon is the Forte "F" mark (`public/favicon-32.png`, `public/forte-icon-192.png`), linked in `app/root.tsx`.
 
 **Avatars.** The five faces under the hero CTA are `public/avatars/face-1.jpg`…`face-5.jpg` (144×144 square crops), shown as background images over illustrated SVG stand-ins (`avatars` in `landing-page.tsx`), so a missing photo falls back to its illustration. Confirm the photos are licensed for commercial use before launch.
 
