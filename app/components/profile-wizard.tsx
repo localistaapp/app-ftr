@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { Form, Link } from "react-router";
 
 import { Eyebrow, TypeContext, buttonClass, container, typefaces, useType } from "./ui/typeface";
 
 /*
- * The "create your profile" wizard at /create-profile: an account header,
+ * The "create your profile" wizard at /app/create-profile: an account header,
  * a dark brand band with the page title and a three-step progress bar, then
  * the current step in a white card inside a glass frame, with Previous and
  * Next in the card's footer. The step lives in the URL (?step=), so every
@@ -15,17 +15,33 @@ export const wizardSteps = ["LinkedIn Connect", "Preview profile", "Create first
 
 /** URL of a wizard step for a given profile name. */
 export function stepUrl(name: string, step: number) {
-  return `/create-profile?${new URLSearchParams({ name, step: String(step) })}`;
+  return `/app/create-profile?${new URLSearchParams({ name, step: String(step) })}`;
 }
 
-export function ProfileWizard({ name, step }: { name: string; step: number }) {
+export type WizardError = "cancelled" | "failed" | "taken";
+
+export type WizardProps = {
+  /** The profile name being set up: the signed-in user's own name once they have one. */
+  name: string;
+  step: number;
+  /** The signed-in user, or null. */
+  user: { displayName: string; avatarUrl: string | null } | null;
+  /** True once the signed-in user owns `name` (LinkedIn connected and name claimed). */
+  hasProfile: boolean;
+  /** Whether `name` can still be claimed. Always true once it's theirs. */
+  nameAvailable: boolean;
+  error: WizardError | null;
+};
+
+export function ProfileWizard(props: WizardProps) {
+  const { name, step, user, hasProfile } = props;
   const t = typefaces.editorial;
   return (
     <TypeContext.Provider value={t}>
       <div
         className={`min-h-dvh bg-white font-sans text-base leading-[1.6] text-ink sm:text-[17px] ${t.root}`}
       >
-        <AccountHeader profileUrl={stepUrl(name, step)} />
+        <AccountHeader profileUrl={stepUrl(name, step)} signedIn={Boolean(user)} />
         <main>
           <section className="bg-brand text-white">
             <div className={`${container} pt-8 pb-28 sm:pt-14 sm:pb-36`}>
@@ -49,11 +65,11 @@ export function ProfileWizard({ name, step }: { name: string; step: number }) {
               <div className="glass-frame relative mx-auto -mt-20 max-w-[920px] rounded-[28px] p-2 sm:-mt-24 sm:p-2.5">
                 <div className="overflow-hidden rounded-[20px] bg-white">
                   <div className="p-6 sm:p-10">
-                    {step === 1 && <LinkedInStep name={name} />}
-                    {step === 2 && <PreviewStep name={name} />}
+                    {step === 1 && <LinkedInStep {...props} />}
+                    {step === 2 && <PreviewStep name={name} user={user} />}
                     {step === 3 && <StoryStep />}
                   </div>
-                  <StepNav name={name} step={step} />
+                  <StepNav name={name} step={step} canContinue={hasProfile} />
                 </div>
               </div>
             </div>
@@ -66,7 +82,7 @@ export function ProfileWizard({ name, step }: { name: string; step: number }) {
 
 /* ---------- Header ---------- */
 
-function AccountHeader({ profileUrl }: { profileUrl: string }) {
+function AccountHeader({ profileUrl, signedIn }: { profileUrl: string; signedIn: boolean }) {
   return (
     <header className="border-b border-line bg-white">
       <div className={`${container} flex items-center justify-between gap-3 py-3 md:py-[18px]`}>
@@ -85,18 +101,27 @@ function AccountHeader({ profileUrl }: { profileUrl: string }) {
             </Icon>
             My profile
           </a>
-          {/* Not wired up until accounts exist. */}
-          <button
-            type="button"
-            disabled
-            className="inline-flex min-h-11 cursor-not-allowed items-center gap-2 rounded-xl px-3.5 text-[15px] font-medium text-muted opacity-60 sm:px-4"
-          >
-            <Icon className="hidden sm:block">
-              <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
-              <path d="M10 17l-5-5 5-5M5 12h11" />
-            </Icon>
-            Log out
-          </button>
+          {signedIn ? (
+            <Form method="post" action="/app/auth/logout" reloadDocument className="m-0">
+              <button
+                type="submit"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3.5 text-[15px] font-medium text-body transition-colors hover:bg-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine sm:px-4"
+              >
+                <LogoutIcon />
+                Log out
+              </button>
+            </Form>
+          ) : (
+            // Nothing to log out of until they've connected LinkedIn.
+            <button
+              type="button"
+              disabled
+              className="inline-flex min-h-11 cursor-not-allowed items-center gap-2 rounded-xl px-3.5 text-[15px] font-medium text-muted opacity-60 sm:px-4"
+            >
+              <LogoutIcon />
+              Log out
+            </button>
+          )}
         </nav>
       </div>
     </header>
@@ -227,23 +252,27 @@ const linkedInReasons = [
   },
 ];
 
-function LinkedInStep({ name }: { name: string }) {
+function LinkedInStep(props: WizardProps) {
+  const { name } = props;
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_minmax(0,420px)] lg:gap-12">
-      <StepIntro
-        step={1}
-        title="Connect your"
-        accent="LinkedIn profile"
-        icon={
-          <Icon size={26}>
-            <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
-            <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" />
-          </Icon>
-        }
-      >
-        Link your LinkedIn account to <span className="font-semibold text-ink">forte.work/{name}</span>, so
-        the people reading your stories know who wrote them.
-      </StepIntro>
+      <div className="flex flex-col gap-6">
+        <StepIntro
+          step={1}
+          title="Connect your"
+          accent="LinkedIn profile"
+          icon={
+            <Icon size={26}>
+              <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
+              <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" />
+            </Icon>
+          }
+        >
+          Link your LinkedIn account to <span className="font-semibold text-ink">forte.work/{name}</span>, so
+          the people reading your stories know who wrote them.
+        </StepIntro>
+        <ConnectPanel {...props} />
+      </div>
 
       <div className="rounded-2xl border border-edge bg-mist p-5 sm:p-6">
         <h3 className="m-0 text-[17px] font-semibold text-ink">Why connect with LinkedIn?</h3>
@@ -269,7 +298,110 @@ function LinkedInStep({ name }: { name: string }) {
   );
 }
 
-function PreviewStep({ name }: { name: string }) {
+/** Step 1's action area: connect, connected, or why the name can't be used. */
+function ConnectPanel({ name, user, hasProfile, nameAvailable, error }: WizardProps) {
+  const t = useType();
+  const errorMessage =
+    error === "cancelled"
+      ? "LinkedIn sign-in was cancelled. You can try again whenever you're ready."
+      : error === "failed"
+        ? "We couldn't connect to LinkedIn. Please try again."
+        : null;
+
+  if (user && hasProfile) {
+    return (
+      <div className="flex items-center gap-3.5 rounded-2xl border border-edge bg-mist p-4">
+        <Avatar name={user.displayName} url={user.avatarUrl} size="size-11" />
+        <div className="min-w-0">
+          <p className="m-0 truncate font-semibold text-ink">{user.displayName}</p>
+          <p className="m-0 flex items-center gap-1.5 text-[13px] text-pine">
+            <Icon size={14} strokeWidth={2.5}>
+              <path d="m5 12.5 4.5 4.5L19 7.5" />
+            </Icon>
+            LinkedIn connected
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!nameAvailable) {
+    return (
+      <Notice>
+        <span className="font-semibold">forte.work/{name}</span> is already taken.{" "}
+        <a href="/#claim" className="font-semibold text-forest underline underline-offset-2">
+          Choose another name
+        </a>
+      </Notice>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {errorMessage && <Notice>{errorMessage}</Notice>}
+      {user ? (
+        // Signed in already (their first choice of name went to someone else):
+        // claiming this one needs no second trip to LinkedIn.
+        <Form method="post" className="m-0">
+          <input type="hidden" name="name" value={name} />
+          <button type="submit" className={`w-full sm:w-auto ${buttonClass(t, "form", "light")}`}>
+            Claim forte.work/{name}
+          </button>
+        </Form>
+      ) : (
+        // A full page load: this redirects to LinkedIn.
+        <a
+          href={`/app/auth/linkedin?${new URLSearchParams({ name })}`}
+          className={`w-full gap-2.5 sm:w-auto sm:self-start ${buttonClass(t, "form", "light")}`}
+        >
+          Continue with LinkedIn
+          <Icon size={18}>
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </Icon>
+        </a>
+      )}
+      <p className="m-0 text-[13px] text-muted">
+        LinkedIn shares only your name, photo and email with Forte.
+      </p>
+    </div>
+  );
+}
+
+/** An amber notice with an alert icon, matching the claim form's error style. */
+function Notice({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="m-0 flex items-start gap-2 rounded-xl border border-edge bg-white p-3.5 text-[15px] leading-[1.45] text-alert">
+      <Icon size={18} className="mt-px">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7.5v5.5M12 16.5h.01" />
+      </Icon>
+      <span>{children}</span>
+    </p>
+  );
+}
+
+/**
+ * Round avatar: the person's initial, with their photo layered on top. If the
+ * photo fails to load (LinkedIn photo links expire), the initial shows through.
+ */
+function Avatar({ name, url, size }: { name: string; url: string | null; size: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`relative flex ${size} shrink-0 items-center justify-center overflow-hidden rounded-full bg-sage text-lg font-semibold text-forest uppercase`}
+    >
+      {name.trim().charAt(0) || "?"}
+      {url && (
+        <span
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${JSON.stringify(url)})` }}
+        />
+      )}
+    </span>
+  );
+}
+
+function PreviewStep({ name, user }: { name: string; user: WizardProps["user"] }) {
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_minmax(0,420px)] lg:gap-12">
       <StepIntro
@@ -288,11 +420,9 @@ function PreviewStep({ name }: { name: string }) {
 
       <div className="self-start overflow-hidden rounded-2xl border border-edge bg-white">
         <div className="flex items-center gap-3.5 p-5 sm:p-6">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sage text-lg font-semibold text-forest uppercase">
-            {name.charAt(0)}
-          </span>
+          <Avatar name={user?.displayName ?? name} url={user?.avatarUrl ?? null} size="size-12" />
           <div className="min-w-0">
-            <p className="m-0 truncate font-semibold text-ink">{name}</p>
+            <p className="m-0 truncate font-semibold text-ink">{user?.displayName ?? name}</p>
             <p className="m-0 truncate text-[13px] text-muted">forte.work/{name}</p>
           </div>
           <span className="ml-auto rounded-full border border-edge px-2.5 py-0.5 text-xs font-medium text-forest">
@@ -330,7 +460,7 @@ function StoryStep() {
 const secondaryButton =
   "inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl border border-field bg-white px-6 text-base font-semibold tracking-[-0.01em] text-forest no-underline transition-colors hover:bg-mist focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-pine sm:px-7";
 
-function StepNav({ name, step }: { name: string; step: number }) {
+function StepNav({ name, step, canContinue }: { name: string; step: number; canContinue: boolean }) {
   const t = useType();
   const first = step === 1;
   const last = step === wizardSteps.length;
@@ -367,6 +497,12 @@ function StepNav({ name, step }: { name: string; step: number }) {
         <button type="button" className={primary}>
           Finish
         </button>
+      ) : !canContinue ? (
+        // Step 1 isn't done until LinkedIn is connected and the name is theirs.
+        <button type="button" disabled className={`${primary} cursor-not-allowed opacity-50`}>
+          Next
+          {forward}
+        </button>
       ) : (
         <Link to={stepUrl(name, step + 1)} preventScrollReset className={primary}>
           Next
@@ -378,6 +514,15 @@ function StepNav({ name, step }: { name: string; step: number }) {
 }
 
 /* ---------- Icons ---------- */
+
+function LogoutIcon() {
+  return (
+    <Icon className="hidden sm:block">
+      <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+      <path d="M10 17l-5-5 5-5M5 12h11" />
+    </Icon>
+  );
+}
 
 function Icon({
   children,

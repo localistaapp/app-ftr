@@ -37,7 +37,10 @@ if (DEVELOPMENT) {
     "/assets",
     express.static("build/client/assets", { immutable: true, maxAge: "1y" }),
   );
-  app.use(morgan("tiny"));
+  // Log the path without the query string: queries can carry secrets
+  // (LinkedIn's one-time sign-in code, profile share-link hashes).
+  morgan.token("path", (req) => (req.url ?? "").split("?")[0]);
+  app.use(morgan(":method :path :status :res[content-length] - :response-time ms"));
   app.use(express.static("build/client", { maxAge: "1h" }));
   app.use(await import(BUILD_PATH).then((mod) => mod.app));
 }

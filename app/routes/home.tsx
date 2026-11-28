@@ -3,7 +3,7 @@ import { LandingPage, editorialFontLinks } from "~/components/landing-page";
 import type { Route } from "./+types/home";
 
 // The homepage: dark brand hero with editorial typography (the design first
-// tried at /v2). /v1 and /v2 remain as design experiments.
+// tried at /app/v2). /app/v1 and /app/v2 remain as design experiments.
 export const links: Route.LinksFunction = () => editorialFontLinks;
 
 export function meta({}: Route.MetaArgs) {

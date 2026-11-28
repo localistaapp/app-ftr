@@ -576,8 +576,8 @@ const trust = [
     body: "Depth checks are free and earned, never bought. Every badge links back to a page anyone can verify.",
   },
   {
-    title: "Stay anonymous if you need to",
-    body: "Job hunting quietly? Recruiters see the story; you decide when to reveal your name.",
+    title: "You choose who sees it",
+    body: "Keep your profile public, make it private, or share it only by link. Switch any time.",
   },
 ];
 
@@ -588,7 +588,7 @@ const recruiterResults = [
   },
   {
     title: "Why we didn't rewrite the search service",
-    meta: "Staff engineer · Anonymous until intro · 5 stories",
+    meta: "Staff engineer · Remote · 5 stories",
   },
 ];
 
@@ -923,7 +923,7 @@ function Page({ heroTheme }: { heroTheme: HeroTheme }) {
               <ul className="m-0 flex list-disc flex-col gap-2 pl-5 text-body">
                 <li>Filter by tech, scale, domain and type of trade-off</li>
                 <li>Read the follow-up highlights behind every badge</li>
-                <li>Request an intro; builders choose when to reveal who they are</li>
+                <li>Request an intro; builders choose whether to say yes</li>
               </ul>
               <div className="flex flex-wrap gap-3">
                 <a
@@ -998,8 +998,8 @@ function Page({ heroTheme }: { heroTheme: HeroTheme }) {
               Show what you're made of, <span className={t.accent}>and why.</span>
             </h2>
             <p className={`m-0 max-w-[620px] text-sage ${t.closingLead}`}>
-              Join the first 100 founding builders. Founding members keep a permanent mark on their
-              profile.
+              Be one of the first 500 founding builders to publish a story. Founding members keep a
+              permanent mark on their profile.
             </p>
             <NameClaimForm id="cta-name" variant="dark" centered />
           </div>

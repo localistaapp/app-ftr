@@ -1,8 +1,10 @@
 import { redirect } from "react-router";
 
-import { ProfileWizard, wizardSteps } from "~/components/profile-wizard";
+import { ProfileWizard, stepUrl, wizardSteps, type WizardError } from "~/components/profile-wizard";
 import { editorialFontLinks } from "~/components/ui/typeface";
+import { claimNameForUser, isNameAvailable } from "~/lib/accounts.server";
 import { normalizeProfileName, profileNameError } from "~/lib/profile-name";
+import { getCurrentUser } from "~/lib/session.server";
 
 import type { Route } from "./+types/create-profile";
 
@@ -15,25 +17,62 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
+const wizardErrors: WizardError[] = ["cancelled", "failed", "taken"];
+
 /**
- * /create-profile?name=<url-encoded name>&step=<1–3>. Reached from the
- * homepage's "Claim your profile" confirmation. A missing or invalid name
- * (see ~/lib/profile-name) goes back home; a missing or bad step is step 1.
+ * /app/create-profile?name=<url-encoded name>&step=<1–3>. Reached from the
+ * homepage's "Claim your profile" confirmation.
+ *
+ * - Signed in with a profile: always shows their own name, whatever the URL says.
+ * - Otherwise: the name from the URL (invalid → home), and only step 1, which
+ *   connects LinkedIn and claims the name. Steps 2–3 need a profile.
  */
-export function loader({ request }: Route.LoaderArgs) {
+export async function loader({ request }: Route.LoaderArgs) {
   const params = new URL(request.url).searchParams;
-  const raw = params.get("name") ?? "";
-  // A name the claim form wouldn't accept (edited into the URL by hand)
-  // goes back to the homepage to choose again.
-  if (profileNameError(raw)) throw redirect("/");
-  const name = normalizeProfileName(raw);
-  const step = Number(params.get("step"));
+  const user = await getCurrentUser(request);
+
+  let name: string;
+  if (user?.handle) {
+    name = user.handle;
+  } else {
+    // A name the claim form wouldn't accept (edited into the URL by hand)
+    // goes back to the homepage to choose again.
+    const raw = params.get("name") ?? "";
+    if (profileNameError(raw)) throw redirect("/");
+    name = normalizeProfileName(raw);
+  }
+
+  const hasProfile = Boolean(user?.handle);
+  const requestedStep = Number(params.get("step"));
+  const step =
+    hasProfile && Number.isInteger(requestedStep) && requestedStep >= 1 && requestedStep <= wizardSteps.length
+      ? requestedStep
+      : 1;
+  const error = params.get("error");
+
   return {
     name,
-    step: Number.isInteger(step) && step >= 1 && step <= wizardSteps.length ? step : 1,
+    step,
+    hasProfile,
+    nameAvailable: hasProfile || (await isNameAvailable(name)),
+    error: wizardErrors.includes(error as WizardError) ? (error as WizardError) : null,
+    user: user ? { displayName: user.displayName, avatarUrl: user.avatarUrl } : null,
   };
 }
 
+/** Claims the name for a signed-in user who has no profile yet (their first choice was taken). */
+export async function action({ request }: Route.ActionArgs) {
+  const user = await getCurrentUser(request);
+  if (!user) throw redirect("/");
+  const raw = String((await request.formData()).get("name") ?? "");
+  if (profileNameError(raw)) throw redirect("/");
+  const name = normalizeProfileName(raw);
+
+  const result = await claimNameForUser(user.id, name);
+  if (result === "taken") throw redirect(`${stepUrl(name, 1)}&error=taken`);
+  throw redirect(stepUrl(result === "has-profile" ? (user.handle ?? name) : name, 2));
+}
+
 export default function CreateProfile({ loaderData }: Route.ComponentProps) {
-  return <ProfileWizard name={loaderData.name} step={loaderData.step} />;
+  return <ProfileWizard {...loaderData} />;
 }

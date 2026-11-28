@@ -1,6 +1,6 @@
 /**
  * Rules for a profile name, the part after forte.work/. Shared by the claim
- * form on the homepage (to explain what's wrong) and the /create-profile
+ * form on the homepage (to explain what's wrong) and the /app/create-profile
  * loader (to reject a hand-edited URL).
  *
  * A name is 1–28 English letters and digits: no spaces, symbols or accented

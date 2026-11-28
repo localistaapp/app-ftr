@@ -17,10 +17,10 @@ export function loader({ params }: Route.LoaderArgs) {
 
 const links = [
   { to: "/", label: "Home" },
-  { to: "/test", label: "/test" },
-  { to: "/test/hello", label: "/test/hello" },
-  { to: "/test/world", label: "/test/world" },
-  { to: "/test/hello/extra", label: "/test/hello/extra (404)" },
+  { to: "/app/test", label: "/app/test" },
+  { to: "/app/test/hello", label: "/app/test/hello" },
+  { to: "/app/test/world", label: "/app/test/world" },
+  { to: "/app/test/hello/extra", label: "/app/test/hello/extra (404)" },
 ];
 
 export default function Test({ loaderData }: Route.ComponentProps) {

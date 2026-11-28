@@ -2,7 +2,7 @@ import { LandingPage, editorialFontLinks } from "~/components/landing-page";
 
 import type { Route } from "./+types/v2";
 
-// Design experiment: the /v1 dark hero with editorial typography.
+// Design experiment: the /app/v1 dark hero with editorial typography.
 export const links: Route.LinksFunction = () => editorialFontLinks;
 
 export function meta({}: Route.MetaArgs) {
