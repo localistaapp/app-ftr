@@ -7,7 +7,8 @@ import { env } from "./env.server";
  * Short-lived, signed cookie that carries the sign-in attempt from
  * /app/auth/linkedin to the callback: the random `state` sent to LinkedIn
  * (checked on return, which blocks forged callbacks) and the name being
- * claimed. It only travels on /app/auth paths and expires after 10 minutes.
+ * claimed, or null when someone is logging in to an existing account. It only
+ * travels on /app/auth paths and expires after 10 minutes.
  */
 
 export type OAuthState = { state: string; name: string | null };

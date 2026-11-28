@@ -11,9 +11,10 @@ import { getCurrentUser } from "~/lib/session.server";
 import type { Route } from "./+types/auth-linkedin";
 
 /**
- * GET /app/auth/linkedin?name=<name>: starts "Continue with LinkedIn".
- * Remembers the name being claimed in a signed cookie, then sends the
- * browser to LinkedIn. LinkedIn returns to /app/auth/linkedin/callback.
+ * GET /app/auth/linkedin?name=<name>: starts "Continue with LinkedIn" to
+ * claim a name. GET /app/auth/linkedin (no name): "Log in" for someone who
+ * already has a profile. Remembers the name (if any) in a signed cookie,
+ * then sends the browser to LinkedIn, which returns to the callback.
  */
 export async function loader({ request }: Route.LoaderArgs) {
   const raw = new URL(request.url).searchParams.get("name");

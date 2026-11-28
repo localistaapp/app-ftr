@@ -1,4 +1,5 @@
-import { LandingPage, editorialFontLinks } from "~/components/landing-page";
+import { LandingPage, editorialFontLinks, type Account, type LoginNotice } from "~/components/landing-page";
+import { getCurrentUser } from "~/lib/session.server";
 
 import type { Route } from "./+types/home";
 
@@ -17,6 +18,32 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-export default function Home() {
-  return <LandingPage heroTheme="dark" typeface="editorial" />;
+const loginNotices: LoginNotice[] = ["no-account", "no-profile", "cancelled", "failed"];
+
+export async function loader({ request }: Route.LoaderArgs) {
+  // The homepage must render even if the database is unreachable: a failed
+  // session lookup just shows the signed-out header.
+  let account: Account = null;
+  try {
+    const user = await getCurrentUser(request);
+    account = user ? { handle: user.handle } : null;
+  } catch (error) {
+    console.error("Homepage session lookup failed:", error instanceof Error ? error.message : error);
+  }
+  const login = new URL(request.url).searchParams.get("login");
+  return {
+    account,
+    loginNotice: loginNotices.includes(login as LoginNotice) ? (login as LoginNotice) : null,
+  };
+}
+
+export default function Home({ loaderData }: Route.ComponentProps) {
+  return (
+    <LandingPage
+      heroTheme="dark"
+      typeface="editorial"
+      account={loaderData.account}
+      loginNotice={loaderData.loginNotice}
+    />
+  );
 }

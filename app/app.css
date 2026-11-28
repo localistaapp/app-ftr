@@ -273,3 +273,18 @@ html:has(.mobile-menu[open]) {
   .fx-dot { display: none; }
   .fx-tag { animation: none; opacity: 0.3; }
 }
+
+/* Story theme carousel (wizard step 3): swipe or use the arrow buttons;
+   the scrollbar is hidden because the peeking next card shows there's more. */
+.theme-track {
+  scrollbar-width: none;
+}
+.theme-track::-webkit-scrollbar {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-track label,
+  .theme-track label * {
+    transition: none;
+  }
+}

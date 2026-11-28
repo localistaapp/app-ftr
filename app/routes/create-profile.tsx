@@ -5,6 +5,8 @@ import { editorialFontLinks } from "~/components/ui/typeface";
 import { claimNameForUser, isNameAvailable } from "~/lib/accounts.server";
 import { normalizeProfileName, profileNameError } from "~/lib/profile-name";
 import { getCurrentUser } from "~/lib/session.server";
+import { finishSetup } from "~/lib/stories.server";
+import { isStoryThemeKey } from "~/components/story-themes";
 
 import type { Route } from "./+types/create-profile";
 
@@ -30,6 +32,8 @@ const wizardErrors: WizardError[] = ["cancelled", "failed", "taken"];
 export async function loader({ request }: Route.LoaderArgs) {
   const params = new URL(request.url).searchParams;
   const user = await getCurrentUser(request);
+  // Setup is a one-time flow: once it's finished, home is /app/home.
+  if (user?.setupDone) throw redirect("/app/home");
 
   let name: string;
   if (user?.handle) {
@@ -60,11 +64,25 @@ export async function loader({ request }: Route.LoaderArgs) {
   };
 }
 
-/** Claims the name for a signed-in user who has no profile yet (their first choice was taken). */
+/**
+ * intent=finish (step 3): saves the chosen theme as the first draft, finishes
+ * setup and opens /app/home with the welcome. intent=claim (step 1): claims
+ * the name for a signed-in user whose first choice was taken.
+ */
 export async function action({ request }: Route.ActionArgs) {
   const user = await getCurrentUser(request);
   if (!user) throw redirect("/");
-  const raw = String((await request.formData()).get("name") ?? "");
+  const form = await request.formData();
+
+  if (form.get("intent") === "finish") {
+    if (!user.handle) throw redirect("/");
+    const theme = form.get("theme");
+    if (!isStoryThemeKey(theme)) throw redirect(stepUrl(user.handle, 3));
+    await finishSetup(user.id, theme);
+    throw redirect("/app/home?welcome=1");
+  }
+
+  const raw = String(form.get("name") ?? "");
   if (profileNameError(raw)) throw redirect("/");
   const name = normalizeProfileName(raw);
 

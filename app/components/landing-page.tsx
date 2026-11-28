@@ -624,7 +624,19 @@ const iconButton =
  * The panel is a native modal <dialog>, which brings focus trapping, Escape
  * to close and inert page content for free.
  */
-function SiteHeader() {
+/** Who's visiting the homepage: null when signed out. */
+export type Account = { handle: string | null } | null;
+
+/** Header link for accounts: Log in when signed out, My profile once they have one. */
+function accountLink(account: Account) {
+  if (!account) return { href: "/app/auth/linkedin", label: "Log in" };
+  // /app/home sends anyone who hasn't finished setup back to the wizard.
+  if (account.handle) return { href: "/app/home", label: "My profile" };
+  return null; // signed in without a profile yet: the claim form is the next step
+}
+
+function SiteHeader({ account }: { account: Account }) {
+  const accountNav = accountLink(account);
   const t = useType();
   const menu = useRef<HTMLDialogElement>(null);
   const open = () => menu.current?.showModal();
@@ -643,6 +655,11 @@ function SiteHeader() {
               {l.label}
             </a>
           ))}
+          {accountNav && (
+            <a href={accountNav.href} className="no-underline !text-forest font-semibold">
+              {accountNav.label}
+            </a>
+          )}
           <a href="#claim" className={buttonClass(t, "nav", "light")}>
             Claim your profile
           </a>
@@ -692,6 +709,14 @@ function SiteHeader() {
           <a href="#claim" onClick={close} className={`mt-auto w-full ${buttonClass(t, "form", "light")}`}>
             Claim your profile
           </a>
+          {accountNav && (
+            <a
+              href={accountNav.href}
+              className="mt-4 py-2 text-center text-base font-semibold no-underline !text-forest"
+            >
+              {accountNav.label}
+            </a>
+          )}
         </div>
       </dialog>
     </header>
@@ -725,22 +750,45 @@ const heroText = {
   },
 } as const;
 
+/** Outcome of a "Log in" that didn't land on a profile, shown at the top of the homepage. */
+export type LoginNotice = "no-account" | "no-profile" | "cancelled" | "failed";
+
+const loginNoticeText: Record<LoginNotice, string> = {
+  "no-account":
+    "That LinkedIn account doesn't have a Forte profile yet. Claim your name below to create one.",
+  "no-profile": "You're logged in. Choose your name below to finish setting up your profile.",
+  cancelled: "Log in was cancelled.",
+  failed: "We couldn't log you in with LinkedIn. Please try again.",
+};
+
 export function LandingPage({
   heroTheme = "light",
   typeface = "classic",
+  account = null,
+  loginNotice = null,
 }: {
   heroTheme?: HeroTheme;
   typeface?: Typeface;
+  account?: Account;
+  loginNotice?: LoginNotice | null;
 }) {
   const t = typefaces[typeface];
   return (
     <TypeContext.Provider value={t}>
-      <Page heroTheme={heroTheme} />
+      <Page heroTheme={heroTheme} account={account} loginNotice={loginNotice} />
     </TypeContext.Provider>
   );
 }
 
-function Page({ heroTheme }: { heroTheme: HeroTheme }) {
+function Page({
+  heroTheme,
+  account,
+  loginNotice,
+}: {
+  heroTheme: HeroTheme;
+  account: Account;
+  loginNotice: LoginNotice | null;
+}) {
   const dark = heroTheme === "dark";
   const hero = heroText[heroTheme];
   const t = useType();
@@ -748,7 +796,18 @@ function Page({ heroTheme }: { heroTheme: HeroTheme }) {
     <div
       className={`bg-white font-sans text-base leading-[1.6] text-ink sm:text-[17px] [&_a]:text-forest [&_a:hover]:text-pine ${t.root}`}
     >
-      <SiteHeader />
+      <SiteHeader account={account} />
+      {loginNotice && (
+        <div role="status" className="border-b border-line bg-mist">
+          <p className={`${container} m-0 flex items-start gap-2 py-3 text-[15px] leading-[1.45] text-forest`}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="mt-px shrink-0">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v5.5M12 7.5h.01" />
+            </svg>
+            {loginNoticeText[loginNotice]}
+          </p>
+        </div>
+      )}
 
       <main>
         <section id="top" className={`relative overflow-hidden ${hero.section}`}>

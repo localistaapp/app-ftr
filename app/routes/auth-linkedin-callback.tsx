@@ -8,9 +8,12 @@ import { createSession } from "~/lib/session.server";
 
 import type { Route } from "./+types/auth-linkedin-callback";
 
-/** Back to wizard step 1 with an error to show (or home, if no name is known). */
-function backToStepOne(name: string | null, error: "cancelled" | "failed" | "taken", headers: Headers) {
-  const to = name ? `${stepUrl(name, 1)}&error=${error}` : "/";
+/**
+ * Where a sign-in that didn't finish goes: claiming a name returns to wizard
+ * step 1; logging in (no name) returns to the homepage. Both show `error`.
+ */
+function backToStart(name: string | null, error: "cancelled" | "failed" | "taken", headers: Headers) {
+  const to = name ? `${stepUrl(name, 1)}&error=${error}` : `/?login=${error}`;
   return redirect(to, { headers });
 }
 
@@ -30,24 +33,29 @@ export async function loader({ request }: Route.LoaderArgs) {
   const name = saved?.name ?? null;
   if (params.get("error")) {
     // e.g. user_cancelled_login / user_cancelled_authorize
-    return backToStepOne(name, "cancelled", headers);
+    return backToStart(name, "cancelled", headers);
   }
   const code = params.get("code");
   if (!saved || !code || params.get("state") !== saved.state) {
-    return backToStepOne(name, "failed", headers);
+    return backToStart(name, "failed", headers);
   }
 
   try {
     const token = await exchangeCode(code);
     const profile = await fetchProfile(token.accessToken);
     const result = await signInWithLinkedIn(profile, token, name);
-    headers.append("Set-Cookie", await createSession(result.userId, request));
+    // Logging in with a LinkedIn account that has no Forte account: no session.
+    if (result.userId === null) return redirect("/?login=no-account", { headers });
 
+    headers.append("Set-Cookie", await createSession(result.userId, request));
     if (result.handle) return redirect(stepUrl(result.handle, 2), { headers });
-    // Signed in, but the name went to someone else meanwhile (or none was given).
-    return backToStepOne(name, "taken", headers);
+    // Logged in, but they have no profile yet (an earlier claim lost its name):
+    // pick a name on the homepage; the wizard then claims it without LinkedIn.
+    if (!name) return redirect("/?login=no-profile", { headers });
+    // The name went to someone else while they were at LinkedIn.
+    return backToStart(name, "taken", headers);
   } catch (error) {
     console.error("LinkedIn sign-in failed:", error instanceof Error ? error.message : error);
-    return backToStepOne(name, "failed", headers);
+    return backToStart(name, "failed", headers);
   }
 }

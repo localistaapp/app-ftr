@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Form, Link } from "react-router";
 
+import { AccountHeader, Avatar, Icon, Notice } from "./account-ui";
+import { ThemeCarousel } from "./story-themes";
 import { Eyebrow, TypeContext, buttonClass, container, typefaces, useType } from "./ui/typeface";
 
 /*
@@ -77,54 +79,6 @@ export function ProfileWizard(props: WizardProps) {
         </main>
       </div>
     </TypeContext.Provider>
-  );
-}
-
-/* ---------- Header ---------- */
-
-function AccountHeader({ profileUrl, signedIn }: { profileUrl: string; signedIn: boolean }) {
-  return (
-    <header className="border-b border-line bg-white">
-      <div className={`${container} flex items-center justify-between gap-3 py-3 md:py-[18px]`}>
-        <a href="/" className="flex shrink-0 items-center no-underline">
-          <img src="/forte-logo.png" alt="Forte.work" className="block h-9 w-auto md:h-11" />
-        </a>
-        <nav aria-label="Account" className="flex items-center gap-1 sm:gap-2">
-          <a
-            href={profileUrl}
-            aria-current="page"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-mint px-3.5 text-[15px] font-semibold text-forest no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine sm:px-4"
-          >
-            <Icon className="hidden sm:block">
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 21a8 8 0 0 1 16 0" />
-            </Icon>
-            My profile
-          </a>
-          {signedIn ? (
-            <Form method="post" action="/app/auth/logout" reloadDocument className="m-0">
-              <button
-                type="submit"
-                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3.5 text-[15px] font-medium text-body transition-colors hover:bg-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine sm:px-4"
-              >
-                <LogoutIcon />
-                Log out
-              </button>
-            </Form>
-          ) : (
-            // Nothing to log out of until they've connected LinkedIn.
-            <button
-              type="button"
-              disabled
-              className="inline-flex min-h-11 cursor-not-allowed items-center gap-2 rounded-xl px-3.5 text-[15px] font-medium text-muted opacity-60 sm:px-4"
-            >
-              <LogoutIcon />
-              Log out
-            </button>
-          )}
-        </nav>
-      </div>
-    </header>
   );
 }
 
@@ -329,9 +283,19 @@ function ConnectPanel({ name, user, hasProfile, nameAvailable, error }: WizardPr
     return (
       <Notice>
         <span className="font-semibold">forte.work/{name}</span> is already taken.{" "}
+        {user ? null : (
+          <>
+            If it's yours,{" "}
+            <a href="/app/auth/linkedin" className="font-semibold text-forest underline underline-offset-2">
+              log in
+            </a>
+            . Otherwise,{" "}
+          </>
+        )}
         <a href="/#claim" className="font-semibold text-forest underline underline-offset-2">
-          Choose another name
+          {user ? "Choose another name" : "choose another name"}
         </a>
+        .
       </Notice>
     );
   }
@@ -343,6 +307,7 @@ function ConnectPanel({ name, user, hasProfile, nameAvailable, error }: WizardPr
         // Signed in already (their first choice of name went to someone else):
         // claiming this one needs no second trip to LinkedIn.
         <Form method="post" className="m-0">
+          <input type="hidden" name="intent" value="claim" />
           <input type="hidden" name="name" value={name} />
           <button type="submit" className={`w-full sm:w-auto ${buttonClass(t, "form", "light")}`}>
             Claim forte.work/{name}
@@ -364,40 +329,6 @@ function ConnectPanel({ name, user, hasProfile, nameAvailable, error }: WizardPr
         LinkedIn shares only your name, photo and email with Forte.
       </p>
     </div>
-  );
-}
-
-/** An amber notice with an alert icon, matching the claim form's error style. */
-function Notice({ children }: { children: ReactNode }) {
-  return (
-    <p role="alert" className="m-0 flex items-start gap-2 rounded-xl border border-edge bg-white p-3.5 text-[15px] leading-[1.45] text-alert">
-      <Icon size={18} className="mt-px">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7.5v5.5M12 16.5h.01" />
-      </Icon>
-      <span>{children}</span>
-    </p>
-  );
-}
-
-/**
- * Round avatar: the person's initial, with their photo layered on top. If the
- * photo fails to load (LinkedIn photo links expire), the initial shows through.
- */
-function Avatar({ name, url, size }: { name: string; url: string | null; size: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`relative flex ${size} shrink-0 items-center justify-center overflow-hidden rounded-full bg-sage text-lg font-semibold text-forest uppercase`}
-    >
-      {name.trim().charAt(0) || "?"}
-      {url && (
-        <span
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${JSON.stringify(url)})` }}
-        />
-      )}
-    </span>
   );
 }
 
@@ -439,19 +370,48 @@ function PreviewStep({ name, user }: { name: string; user: WizardProps["user"] }
 
 function StoryStep() {
   return (
-    <StepIntro
-      step={3}
-      title="Create your"
-      accent="first story"
-      icon={
-        <Icon size={26}>
-          <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" />
-          <path d="m13.5 6.5 4 4" />
+    <div className="flex flex-col gap-8">
+      <StepIntro
+        step={3}
+        title="Create your"
+        accent="first story"
+        icon={
+          <Icon size={26}>
+            <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" />
+            <path d="m13.5 6.5 4 4" />
+          </Icon>
+        }
+      >
+        Pick a theme where you can share a brief in 3-4 sentences for helping craft a story
+        <span aria-hidden="true">*</span>
+      </StepIntro>
+
+      {/* Finish (in the card footer) submits this form via its form attribute. */}
+      <Form method="post" id="finish-setup" className="m-0">
+        <input type="hidden" name="intent" value="finish" />
+        <ThemeCarousel
+          required
+          heading={
+            <>
+              Choose a theme <span className="font-normal text-muted">(you can expand once you finish)</span>
+            </>
+          }
+        />
+      </Form>
+
+      {/* The footnote for the asterisk above: styled as a callout so it isn't skimmed past. */}
+      <p className="m-0 flex items-start gap-3 rounded-2xl border border-pine/25 bg-mint px-4 py-3.5 text-[15px] leading-[1.5] text-forest sm:px-5">
+        <Icon size={20} className="mt-px text-pine">
+          <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z" />
+          <path d="m8.5 12 2.5 2.5 4.5-5" />
         </Icon>
-      }
-    >
-      Pick one decision you made at work: what you chose, what you rejected and why.
-    </StepIntro>
+        <span>
+          <span aria-hidden="true">* </span>
+          Forte will hide any employer-sensitive content before creating the story and{" "}
+          <b className="font-semibold">will confirm with you</b> before publishing.
+        </span>
+      </p>
+    </div>
   );
 }
 
@@ -493,8 +453,7 @@ function StepNav({ name, step, canContinue }: { name: string; step: number; canC
         </Link>
       )}
       {last ? (
-        // TODO: create the profile once there is a backend for it.
-        <button type="button" className={primary}>
+        <button type="submit" form="finish-setup" className={primary}>
           Finish
         </button>
       ) : !canContinue ? (
@@ -510,45 +469,5 @@ function StepNav({ name, step, canContinue }: { name: string; step: number; canC
         </Link>
       )}
     </nav>
-  );
-}
-
-/* ---------- Icons ---------- */
-
-function LogoutIcon() {
-  return (
-    <Icon className="hidden sm:block">
-      <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
-      <path d="M10 17l-5-5 5-5M5 12h11" />
-    </Icon>
-  );
-}
-
-function Icon({
-  children,
-  size = 20,
-  strokeWidth = 2,
-  className = "",
-}: {
-  children: ReactNode;
-  size?: number;
-  strokeWidth?: number;
-  className?: string;
-}) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={`shrink-0 ${className}`}
-    >
-      {children}
-    </svg>
   );
 }

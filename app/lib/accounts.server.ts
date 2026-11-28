@@ -34,17 +34,23 @@ async function claimName(client: pg.PoolClient, userId: string, name: string, di
   return true;
 }
 
-export type SignInResult = {
-  userId: string;
-  /** "claimed": new profile created · "existing": already had one · "taken": the name went to someone else · "none": no name was given */
-  name: "claimed" | "existing" | "taken" | "none";
-  handle: string | null;
-};
+export type SignInResult =
+  | {
+      userId: string;
+      /** "claimed": new profile created · "existing": already had one · "taken": the name went to someone else · "none": no name was given */
+      name: "claimed" | "existing" | "taken" | "none";
+      handle: string | null;
+    }
+  /** Logging in (no name given) with a LinkedIn account that has no Forte account: nothing is saved. */
+  | { userId: null; name: "no-account"; handle: null };
 
 /**
  * Finds or creates the user for this LinkedIn member, stores the (encrypted)
  * token, and claims `requestedName` if they don't have a profile yet. One
  * transaction: if any step fails, nothing is saved.
+ *
+ * Without a `requestedName` this is a log-in: a LinkedIn member who has no
+ * Forte account yet gets { name: "no-account" } and no user is created.
  */
 export async function signInWithLinkedIn(
   profile: LinkedInProfile,
@@ -67,6 +73,8 @@ export async function signInWithLinkedIn(
       token.refreshExpiresInSeconds,
       tokenKeyVersion,
     ];
+
+    if (!existing.rows[0] && !requestedName) return { userId: null, name: "no-account", handle: null };
 
     let userId: string;
     if (existing.rows[0]) {

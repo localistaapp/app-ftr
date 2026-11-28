@@ -31,6 +31,8 @@ export type CurrentUser = {
   avatarUrl: string | null;
   /** The claimed profile name, or null if they signed in but haven't claimed one. */
   handle: string | null;
+  /** True once they've finished the setup wizard (picked a story theme). */
+  setupDone: boolean;
 };
 
 /** Starts a session for the user; returns the Set-Cookie header value. */
@@ -58,8 +60,10 @@ export async function getCurrentUser(request: Request): Promise<CurrentUser | nu
     display_name: string;
     avatar_url: string | null;
     handle: string | null;
+    onboarding_step: number | null;
   }>(
-    `select u.id, coalesce(p.display_name, u.display_name) as display_name, u.avatar_url, p.handle
+    `select u.id, coalesce(p.display_name, u.display_name) as display_name, u.avatar_url, p.handle,
+            p.onboarding_step
      from ft_sessions s
      join ft_users u on u.id = s.user_id
      left join ft_profiles p on p.user_id = u.id
@@ -68,7 +72,13 @@ export async function getCurrentUser(request: Request): Promise<CurrentUser | nu
   );
   const row = rows[0];
   if (!row) return null;
-  return { id: row.id, displayName: row.display_name, avatarUrl: row.avatar_url, handle: row.handle };
+  return {
+    id: row.id,
+    displayName: row.display_name,
+    avatarUrl: row.avatar_url,
+    handle: row.handle,
+    setupDone: (row.onboarding_step ?? 0) >= 4,
+  };
 }
 
 /** Ends this browser's session; returns the Set-Cookie header that clears the cookie. */

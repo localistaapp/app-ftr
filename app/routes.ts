@@ -7,6 +7,7 @@ import { type RouteConfig, index, prefix, route } from "@react-router/dev/routes
 export default [
   index("routes/home.tsx"),
   ...prefix("app", [
+    route("home", "routes/app-home.tsx"),
     route("create-profile", "routes/create-profile.tsx"),
     route("auth/linkedin", "routes/auth-linkedin.tsx"),
     route("auth/linkedin/callback", "routes/auth-linkedin-callback.tsx"),
