@@ -1,8 +1,10 @@
-import { LandingPage } from "~/components/landing-page";
+import { LandingPage, classicFontLinks } from "~/components/landing-page";
 
 import type { Route } from "./+types/v1";
 
 // Design experiment: the homepage with a dark hero on the brand colour.
+export const links: Route.LinksFunction = () => classicFontLinks;
+
 export function meta({}: Route.MetaArgs) {
   return [
     { title: "Forte — Standout stories from real builders (v1)" },

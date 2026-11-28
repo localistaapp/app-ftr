@@ -22,6 +22,17 @@ export type HeroTheme = "light" | "dark";
  */
 export type Typeface = "classic" | "editorial";
 
+/** Fonts for the "classic" typeface: Inter and Source Serif 4. */
+export const classicFontLinks = [
+  { rel: "preconnect", href: "https://fonts.googleapis.com" },
+  { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" as const },
+  {
+    rel: "stylesheet",
+    href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap",
+  },
+];
+
+/** Fonts for the "editorial" typeface: Instrument Serif, Instrument Sans, Geist Mono. */
 export const editorialFontLinks = [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" as const },
