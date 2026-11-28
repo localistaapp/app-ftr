@@ -3,6 +3,7 @@ import { createCookie, type Cookie } from "react-router";
 import { cookieSecret, randomToken, sha256 } from "./crypto.server";
 import { db } from "./db.server";
 import { env } from "./env.server";
+import { isExperienceLevel, parseWorkDomains, type ExperienceLevel, type WorkDomain } from "./profile-fields";
 
 /*
  * Database-backed sessions (ft_sessions). The cookie holds a random token;
@@ -33,6 +34,9 @@ export type CurrentUser = {
   handle: string | null;
   /** True once they've finished the setup wizard (picked a story theme). */
   setupDone: boolean;
+  /** Experience level and work domain(s) from wizard step 2 (ft_profiles.seniority / domains). */
+  experienceLevel: ExperienceLevel | null;
+  workDomains: WorkDomain[];
 };
 
 /** Starts a session for the user; returns the Set-Cookie header value. */
@@ -61,9 +65,11 @@ export async function getCurrentUser(request: Request): Promise<CurrentUser | nu
     avatar_url: string | null;
     handle: string | null;
     onboarding_step: number | null;
+    seniority: string | null;
+    domains: string[] | null;
   }>(
     `select u.id, coalesce(p.display_name, u.display_name) as display_name, u.avatar_url, p.handle,
-            p.onboarding_step
+            p.onboarding_step, p.seniority, p.domains
      from ft_sessions s
      join ft_users u on u.id = s.user_id
      left join ft_profiles p on p.user_id = u.id
@@ -78,6 +84,8 @@ export async function getCurrentUser(request: Request): Promise<CurrentUser | nu
     avatarUrl: row.avatar_url,
     handle: row.handle,
     setupDone: (row.onboarding_step ?? 0) >= 4,
+    experienceLevel: isExperienceLevel(row.seniority) ? row.seniority : null,
+    workDomains: parseWorkDomains(row.domains ?? []),
   };
 }
 

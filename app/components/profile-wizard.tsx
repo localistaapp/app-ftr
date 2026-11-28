@@ -1,8 +1,10 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Form, Link } from "react-router";
 
 import { AccountHeader, Avatar, Icon, Notice } from "./account-ui";
-import { ThemeCarousel } from "./story-themes";
+import { ThemeCarousel, type StoryTheme } from "./story-themes";
+import { ExperienceFields } from "./experience-fields";
+import { describeExperience, type ExperienceLevel, type WorkDomain } from "~/lib/profile-fields";
 import { Eyebrow, TypeContext, buttonClass, container, typefaces, useType } from "./ui/typeface";
 
 /*
@@ -33,6 +35,11 @@ export type WizardProps = {
   /** Whether `name` can still be claimed. Always true once it's theirs. */
   nameAvailable: boolean;
   error: WizardError | null;
+  /** Saved in step 2; both optional. */
+  experienceLevel: ExperienceLevel | null;
+  workDomains: WorkDomain[];
+  /** Themes for step 3, picked for this person (empty before step 3). */
+  themes: StoryTheme[];
 };
 
 export function ProfileWizard(props: WizardProps) {
@@ -68,8 +75,15 @@ export function ProfileWizard(props: WizardProps) {
                 <div className="overflow-hidden rounded-[20px] bg-white">
                   <div className="p-6 sm:p-10">
                     {step === 1 && <LinkedInStep {...props} />}
-                    {step === 2 && <PreviewStep name={name} user={user} />}
-                    {step === 3 && <StoryStep />}
+                    {step === 2 && (
+                      <PreviewStep
+                        name={name}
+                        user={user}
+                        experienceLevel={props.experienceLevel}
+                        workDomains={props.workDomains}
+                      />
+                    )}
+                    {step === 3 && <StoryStep themes={props.themes} />}
                   </div>
                   <StepNav name={name} step={step} canContinue={hasProfile} />
                 </div>
@@ -332,31 +346,59 @@ function ConnectPanel({ name, user, hasProfile, nameAvailable, error }: WizardPr
   );
 }
 
-function PreviewStep({ name, user }: { name: string; user: WizardProps["user"] }) {
+function PreviewStep({
+  name,
+  user,
+  experienceLevel,
+  workDomains: savedDomains,
+}: {
+  name: string;
+  user: WizardProps["user"];
+  experienceLevel: ExperienceLevel | null;
+  workDomains: WorkDomain[];
+}) {
+  // Kept in state so the preview card updates as people choose.
+  const [summary, setSummary] = useState(describeExperience(experienceLevel, savedDomains));
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_minmax(0,420px)] lg:gap-12">
-      <StepIntro
-        step={2}
-        title="Preview your"
-        accent="profile"
-        icon={
-          <Icon size={26}>
-            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
-            <circle cx="12" cy="12" r="3" />
-          </Icon>
-        }
-      >
-        Check how your profile looks to recruiters before it goes live.
-      </StepIntro>
+      <div className="flex flex-col gap-8">
+        <StepIntro
+          step={2}
+          title="Preview your"
+          accent="profile"
+          icon={
+            <Icon size={26}>
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+              <circle cx="12" cy="12" r="3" />
+            </Icon>
+          }
+        >
+          Check how your profile looks to recruiters before it goes live. Add your experience and the
+          kind of work you do, and we'll suggest story themes to match.
+        </StepIntro>
 
-      <div className="self-start overflow-hidden rounded-2xl border border-edge bg-white">
+        {/* Next (in the card footer) submits this form via its form attribute. */}
+        <Form method="post" id="profile-details" className="m-0">
+          <input type="hidden" name="intent" value="details" />
+
+          <ExperienceFields
+            idPrefix="setup"
+            defaultLevel={experienceLevel}
+            defaultDomains={savedDomains}
+            onChange={(level, domains) => setSummary(describeExperience(level, domains))}
+          />
+        </Form>
+      </div>
+
+      <div className="self-start overflow-hidden rounded-2xl border border-edge bg-white lg:sticky lg:top-6">
         <div className="flex items-center gap-3.5 p-5 sm:p-6">
           <Avatar name={user?.displayName ?? name} url={user?.avatarUrl ?? null} size="size-12" />
           <div className="min-w-0">
             <p className="m-0 truncate font-semibold text-ink">{user?.displayName ?? name}</p>
+            {summary && <p className="m-0 text-[14px] leading-snug text-body">{summary}</p>}
             <p className="m-0 truncate text-[13px] text-muted">forte.work/{name}</p>
           </div>
-          <span className="ml-auto rounded-full border border-edge px-2.5 py-0.5 text-xs font-medium text-forest">
+          <span className="ml-auto self-start rounded-full border border-edge px-2.5 py-0.5 text-xs font-medium text-forest">
             Draft
           </span>
         </div>
@@ -368,7 +410,8 @@ function PreviewStep({ name, user }: { name: string; user: WizardProps["user"] }
   );
 }
 
-function StoryStep() {
+
+function StoryStep({ themes }: { themes: StoryTheme[] }) {
   return (
     <div className="flex flex-col gap-8">
       <StepIntro
@@ -390,6 +433,7 @@ function StoryStep() {
       <Form method="post" id="finish-setup" className="m-0">
         <input type="hidden" name="intent" value="finish" />
         <ThemeCarousel
+          themes={themes}
           required
           heading={
             <>
@@ -455,6 +499,12 @@ function StepNav({ name, step, canContinue }: { name: string; step: number; canC
       {last ? (
         <button type="submit" form="finish-setup" className={primary}>
           Finish
+        </button>
+      ) : step === 2 ? (
+        // Saves experience level and work domain(s), then goes to step 3.
+        <button type="submit" form="profile-details" className={primary}>
+          Next
+          {forward}
         </button>
       ) : !canContinue ? (
         // Step 1 isn't done until LinkedIn is connected and the name is theirs.

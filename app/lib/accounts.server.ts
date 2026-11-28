@@ -3,6 +3,7 @@ import type pg from "pg";
 import { encryptSecret, tokenKeyVersion } from "./crypto.server";
 import { db, transaction } from "./db.server";
 import type { LinkedInProfile, LinkedInToken } from "./linkedin.server";
+import type { ExperienceLevel, WorkDomain } from "./profile-fields";
 import { profileNameError } from "./profile-name";
 
 /*
@@ -129,6 +130,19 @@ export async function signInWithLinkedIn(
       ? { userId, name: "claimed", handle: requestedName }
       : { userId, name: "taken", handle: null };
   });
+}
+
+/** Saves experience level and work domain(s) (both optional) to the user's profile. */
+export async function saveExperience(
+  userId: string,
+  experienceLevel: ExperienceLevel | null,
+  workDomains: readonly WorkDomain[],
+): Promise<void> {
+  await db().query("update ft_profiles set seniority = $2, domains = $3 where user_id = $1", [
+    userId,
+    experienceLevel,
+    workDomains,
+  ]);
 }
 
 /** Claims a name for a signed-in user who doesn't have a profile yet. */

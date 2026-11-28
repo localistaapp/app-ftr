@@ -2,11 +2,12 @@ import { redirect } from "react-router";
 
 import { ProfileWizard, stepUrl, wizardSteps, type WizardError } from "~/components/profile-wizard";
 import { editorialFontLinks } from "~/components/ui/typeface";
-import { claimNameForUser, isNameAvailable } from "~/lib/accounts.server";
+import { claimNameForUser, isNameAvailable, saveExperience } from "~/lib/accounts.server";
+import { isExperienceLevel, parseWorkDomains } from "~/lib/profile-fields";
 import { normalizeProfileName, profileNameError } from "~/lib/profile-name";
 import { getCurrentUser } from "~/lib/session.server";
 import { finishSetup } from "~/lib/stories.server";
-import { isStoryThemeKey } from "~/components/story-themes";
+import { isSelectableTheme, themesFor } from "~/lib/themes.server";
 
 import type { Route } from "./+types/create-profile";
 
@@ -61,11 +62,19 @@ export async function loader({ request }: Route.LoaderArgs) {
     nameAvailable: hasProfile || (await isNameAvailable(name)),
     error: wizardErrors.includes(error as WizardError) ? (error as WizardError) : null,
     user: user ? { displayName: user.displayName, avatarUrl: user.avatarUrl } : null,
+    experienceLevel: user?.experienceLevel ?? null,
+    workDomains: user?.workDomains ?? [],
+    // Only step 3 shows themes.
+    themes:
+      step === 3 && user
+        ? await themesFor({ level: user.experienceLevel, domains: user.workDomains })
+        : [],
   };
 }
 
 /**
- * intent=finish (step 3): saves the chosen theme as the first draft, finishes
+ * intent=details (step 2): saves experience level and work domain(s), then
+ * goes to step 3. intent=finish (step 3): saves the chosen theme as the first draft, finishes
  * setup and opens /app/home with the welcome. intent=claim (step 1): claims
  * the name for a signed-in user whose first choice was taken.
  */
@@ -74,11 +83,22 @@ export async function action({ request }: Route.ActionArgs) {
   if (!user) throw redirect("/");
   const form = await request.formData();
 
+  if (form.get("intent") === "details") {
+    if (!user.handle) throw redirect("/");
+    const level = form.get("experienceLevel");
+    await saveExperience(
+      user.id,
+      isExperienceLevel(level) ? level : null,
+      parseWorkDomains(form.getAll("workDomains")),
+    );
+    throw redirect(stepUrl(user.handle, 3));
+  }
+
   if (form.get("intent") === "finish") {
     if (!user.handle) throw redirect("/");
     const theme = form.get("theme");
-    if (!isStoryThemeKey(theme)) throw redirect(stepUrl(user.handle, 3));
-    await finishSetup(user.id, theme);
+    if (!(await isSelectableTheme(theme))) throw redirect(stepUrl(user.handle, 3));
+    await finishSetup(user.id, String(theme));
     throw redirect("/app/home?welcome=1");
   }
 

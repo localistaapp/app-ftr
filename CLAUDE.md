@@ -14,6 +14,7 @@ Requires Node 22+ (`.nvmrc`); run `nvm use` first — older Node versions break 
 - `npm run build` — production build into `build/client` and `build/server`
 - `npm start` — serve the production build (run `build` first)
 - `npm run typecheck` — `react-router typegen` then `tsc -b`; run this after adding/renaming routes so `+types` imports resolve
+- `npm run db:reset-test-data` — deletes all Forte user data (users, sessions, profiles, claimed names, stories) so sign-up can be tested from scratch; keeps themes, prices, settings and reserved names. Shows counts and asks you to type DELETE; refuses when `APP_ORIGIN` is https
 
 There is no linter or test runner configured yet.
 

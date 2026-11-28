@@ -6,7 +6,8 @@
     "build": "react-router build",
     "dev": "cross-env NODE_ENV=development node --env-file-if-exists=.env --conditions development server.js",
     "start": "node --env-file-if-exists=.env server.js",
-    "typecheck": "react-router typegen && tsc -b"
+    "typecheck": "react-router typegen && tsc -b",
+    "db:reset-test-data": "node --env-file-if-exists=.env scripts/reset-test-data.mjs"
   },
   "dependencies": {
     "@react-router/express": "^8.5.3",

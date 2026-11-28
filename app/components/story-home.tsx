@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Form } from "react-router";
 
 import { AccountHeader, Avatar, Icon } from "./account-ui";
 import { Confetti } from "./confetti";
-import { ThemeCarousel, themeExamples, type StoryThemeKey } from "./story-themes";
+import { ExperienceFields } from "./experience-fields";
+import { ThemeCarousel, type StoryTheme } from "./story-themes";
 import { Eyebrow, TypeContext, buttonClass, container, typefaces } from "./ui/typeface";
+import { describeExperience, type ExperienceLevel, type WorkDomain } from "~/lib/profile-fields";
 
 /*
  * /app/home: the signed-in home once setup is finished. A brand band with the
@@ -22,7 +24,12 @@ export type StoryHomeProps = {
   welcome: boolean;
   /** Shows "Draft saved" after saving. */
   saved: boolean;
-  draft: { id: string; theme: StoryThemeKey | null; title: string; brief: string } | null;
+  draft: { id: string; theme: string | null; title: string; brief: string } | null;
+  /** Themes picked for this person, best first. */
+  themes: StoryTheme[];
+  /** What the themes are picked by; editable from this page. */
+  experienceLevel: ExperienceLevel | null;
+  workDomains: WorkDomain[];
   titleMaxLength: number;
   briefMaxLength: number;
 };
@@ -40,11 +47,17 @@ export function StoryHome({
   draft,
   titleMaxLength,
   briefMaxLength,
+  themes,
+  experienceLevel,
+  workDomains,
 }: StoryHomeProps) {
+  const experienceDialog = useRef<HTMLDialogElement>(null);
+  const experience = describeExperience(experienceLevel, workDomains);
   const t = typefaces.editorial;
   // The title and brief placeholders follow the selected theme.
-  const [theme, setTheme] = useState<StoryThemeKey | null>(draft?.theme ?? null);
-  const examples = themeExamples(theme);
+  const [theme, setTheme] = useState<string | null>(draft?.theme ?? null);
+  const selected = themes.find((t) => t.key === theme);
+  const examples = { title: selected?.titleExample ?? "", brief: selected?.briefExample ?? "" };
   return (
     <TypeContext.Provider value={t}>
       <div className={`min-h-dvh bg-white font-sans text-base leading-[1.6] text-ink sm:text-[17px] ${t.root}`}>
@@ -106,7 +119,29 @@ export function StoryHome({
                       </p>
                     </div>
 
+                    {/* What the themes below are picked by, and a way to change it. */}
+                    <p className="m-0 -mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-body">
+                      {experience ? (
+                        <>
+                          <span>
+                            Themes picked for <span className="font-semibold text-ink">{experience}</span>.
+                          </span>
+                          <button type="button" onClick={() => experienceDialog.current?.showModal()} className={textButton}>
+                            Edit
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <span>Add your experience level and work domains to see themes picked for you.</span>
+                          <button type="button" onClick={() => experienceDialog.current?.showModal()} className={textButton}>
+                            Add details
+                          </button>
+                        </>
+                      )}
+                    </p>
+
                     <ThemeCarousel
+                      themes={themes}
                       id="home-theme"
                       heading="Story theme"
                       compact
@@ -182,7 +217,46 @@ export function StoryHome({
             </div>
           </section>
         </main>
+
+        {/* Outside the draft form: forms can't be nested. */}
+        <dialog
+          ref={experienceDialog}
+          aria-labelledby="experience-dialog-title"
+          className="confirm-dialog glass-frame m-auto max-h-[calc(100dvh-32px)] w-[min(100%-32px,560px)] max-w-none overflow-y-auto rounded-[28px] p-2 text-ink backdrop:bg-forest/40 backdrop:backdrop-blur-[2px]"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) experienceDialog.current?.close();
+          }}
+        >
+          <Form
+            method="post"
+            preventScrollReset
+            onSubmit={() => experienceDialog.current?.close()}
+            className="m-0 flex flex-col gap-6 rounded-[20px] bg-white p-6 sm:p-8"
+          >
+            <input type="hidden" name="intent" value="experience" />
+            <div className="flex flex-col gap-2">
+              <h2 id="experience-dialog-title" className={`m-0 text-forest ${t.display} ${t.cardTitle}`}>
+                Your <span className={t.accent}>experience</span>
+              </h2>
+              <p className="m-0 text-[15px] text-body">We use these to pick the story themes that suit you best.</p>
+            </div>
+            <ExperienceFields idPrefix="home" defaultLevel={experienceLevel} defaultDomains={workDomains} />
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+              <button type="button" onClick={() => experienceDialog.current?.close()} className={cancelButton}>
+                Cancel
+              </button>
+              <button type="submit" className={`w-full sm:w-auto ${buttonClass(t, "form", "light")}`}>
+                Save
+              </button>
+            </div>
+          </Form>
+        </dialog>
       </div>
     </TypeContext.Provider>
   );
 }
+
+const textButton =
+  "cursor-pointer rounded-md font-semibold text-forest underline underline-offset-2 hover:text-pine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine";
+const cancelButton =
+  "inline-flex min-h-[52px] cursor-pointer items-center justify-center rounded-xl px-6 text-base font-semibold tracking-[-0.01em] text-forest transition-colors hover:bg-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine";

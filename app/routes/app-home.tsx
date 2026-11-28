@@ -2,9 +2,11 @@ import { redirect } from "react-router";
 
 import { stepUrl } from "~/components/profile-wizard";
 import { StoryHome } from "~/components/story-home";
-import { isStoryThemeKey } from "~/components/story-themes";
 import { editorialFontLinks } from "~/components/ui/typeface";
+import { saveExperience } from "~/lib/accounts.server";
+import { isExperienceLevel, parseWorkDomains } from "~/lib/profile-fields";
 import { getCurrentUser } from "~/lib/session.server";
+import { isSelectableTheme, themesFor } from "~/lib/themes.server";
 import {
   finishSetup,
   getLatestDraft,
@@ -46,7 +48,14 @@ export async function loader({ request }: Route.LoaderArgs) {
     handle: user.handle,
     welcome: params.get("welcome") === "1",
     saved: params.get("saved") === "1",
-    draft: draft && { ...draft, theme: isStoryThemeKey(draft.theme) ? draft.theme : null },
+    draft,
+    experienceLevel: user.experienceLevel,
+    workDomains: user.workDomains,
+    themes: await themesFor({
+      level: user.experienceLevel,
+      domains: user.workDomains,
+      pinnedKey: draft?.theme ?? null,
+    }),
     titleMaxLength: storyTitleMaxLength,
     briefMaxLength: storyBriefMaxLength,
   };
@@ -54,22 +63,35 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Saves the draft's theme, title and brief. */
+/** Saves the draft's theme, title and brief, or (intent=experience) the experience fields. */
 export async function action({ request }: Route.ActionArgs) {
   const user = await requireSetUpUser(request);
   const form = await request.formData();
+
+  // The "Your experience" dialog: re-picks the themes shown.
+  if (form.get("intent") === "experience") {
+    const level = form.get("experienceLevel");
+    await saveExperience(
+      user.id,
+      isExperienceLevel(level) ? level : null,
+      parseWorkDomains(form.getAll("workDomains")),
+    );
+    throw redirect("/app/home");
+  }
+
   const theme = form.get("theme");
-  if (!isStoryThemeKey(theme)) throw redirect("/app/home");
+  if (!(await isSelectableTheme(theme))) throw redirect("/app/home");
+  const themeKey = String(theme);
   const title = String(form.get("title") ?? "").trim().slice(0, storyTitleMaxLength);
   const brief = String(form.get("brief") ?? "").trim().slice(0, storyBriefMaxLength);
 
   let storyId = String(form.get("storyId") ?? "");
   if (!uuid.test(storyId)) {
     // No draft yet (e.g. their earlier draft was published): start one.
-    await finishSetup(user.id, theme);
+    await finishSetup(user.id, themeKey);
     storyId = (await getLatestDraft(user.id))?.id ?? "";
   }
-  await saveDraft(user.id, storyId, { theme, title, brief });
+  await saveDraft(user.id, storyId, { theme: themeKey, title, brief });
   throw redirect("/app/home?saved=1");
 }
 
