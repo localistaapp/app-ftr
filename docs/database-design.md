@@ -16,7 +16,7 @@ Each table below traces back to one of these. If a decision changes, the affecte
 | H4 | **Profiles are public by default, and the owner can switch at any time** between public and private. A private profile can also be opened through a **share link**: the profile URL plus a random hash (`forte.work/<name>?share=<hash>`), so only people given the link can view it. The owner can turn the link on or off, and can generate a new hash to cut off everyone holding the old link. There is no anonymous mode. | `ft_profiles.visibility`, `share_link_enabled`, `share_token` |
 | H5 | **A story must pass both AI checks to be published:** a confidentiality check (company names, internal systems, exact numbers) and a depth check (follow-up questions the author answers, then a grade). | `ft_story_checks`, `ft_stories` |
 | H6 | **Editing a published story takes it offline** until the new text passes both checks again. Its URL keeps working and shows "being updated". | `ft_stories.status`, `content_hash` |
-| H7 | **Stories follow a template** ("The call I pushed back on", "What I killed", "The bug that taught me"), with guided sections stored as structured fields. Templates are defined in code. | `ft_stories.template_key`, `sections` |
+| H7 | **Stories start from a theme** (e.g. "A build vs buy decision you helped clear"). Themes live in the database with the seniority levels and domains they suit, so each person is shown the most relevant ones; their profile's seniority and domains drive the choice. | `ft_story_themes`, `ft_stories.template_key`, `ft_profiles.seniority`, `domains` |
 | H8 | **AI checks call the Claude API, with limits:** checks per story per day, checks per user per month, a token budget per user per month, a cooldown between runs, and a monthly spend cap. **The cap defaults to US$30 a month and is set by the `FORTE_AI_MONTHLY_CAP_USD` environment variable when present;** the environment variable always wins. **Once 70% of the month's cap is used, new checks switch from Claude Opus 5.5 to Claude Sonnet 5.5** for the rest of the month. When the cap is reached, new checks **queue** until the next month or until the cap is raised. Drafts still save. | `ft_ai_runs`, `ft_ai_user_months`, `ft_ai_spend_months`, `ft_ai_model_prices`, `ft_app_settings` |
 | H9 | **Published stories follow their profile's visibility.** On a public profile they're public and indexed by search engines. On a private profile only the owner sees them, or anyone with the share link (not indexed). | `ft_profiles`, `ft_stories` indexes |
 | H10 | **Sharing to LinkedIn is offered after publishing**, the author writes the post text, and a story can be shared again later. Every share is recorded. Only stories on a **public** profile can be shared, since a LinkedIn post makes the link public anyway. | `ft_linkedin_shares` |
@@ -57,6 +57,7 @@ ft_users 1──* ft_identities          (LinkedIn sign-in; tokens for posting)
 ft_users 1──* ft_sessions
 ft_users 1──1 ft_profiles *──1 ft_handles (handles outlive users: retired, never reused)
 ft_users 1──* ft_stories 1──* ft_story_checks
+ft_story_themes 1──* ft_stories      (template_key; migration 002)
                          1──* ft_linkedin_shares *──1 ft_identities
 ft_users 1──* ft_ai_runs *──1 ft_story_checks (ledger of every Claude API call)
 ft_users 1──* ft_ai_user_months      (per-user monthly counters)
@@ -249,6 +250,16 @@ Notes:
 - **Slugs are fixed after first publishing**, because LinkedIn posts link to them. The app enforces this; a trigger can be added if it proves necessary.
 - **Depth-check answers are stored in `findings`.** The homepage promises readers can "read the follow-up highlights behind every badge", so the public story page reads the passing depth check's questions and answers from there.
 - **Story pages check the profile's visibility** (table above) as well as the story's status. The published-stories index serves the sitemap, filtered to public profiles.
+
+### Story themes (migration 002)
+
+`db/002_story_themes.sql` adds:
+
+- **`ft_story_themes`**: key, title, `seniorities` (early, mid, senior, staff), `domains` (empty means any domain), an optional tag, an example title and brief, `sort_order` and `active`. It's loaded from `db/seed/story-themes.csv`, the reviewed list of 102 themes. Themes are never deleted; set `active = false` to stop offering one.
+- **A foreign key** from `ft_stories.template_key` to `ft_story_themes.key`, so every story's theme exists.
+- **`ft_profiles.seniority`** (one of the four levels) and **`ft_profiles.domains`** (up to three), both optional, set in wizard step 2.
+
+Choosing themes for a person: keep active themes that include their seniority, rank those whose domains overlap theirs above any-domain ones, then by `sort_order`. Show the best 10–12. "A custom theme of my own" always comes last. Without seniority or domains, show a balanced default set.
 
 ### AI usage and limits
 
