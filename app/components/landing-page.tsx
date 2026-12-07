@@ -830,7 +830,7 @@ function Page({
                   <span className={hero.headingMuted}>
                     Fact-checked <WordRotator words={headlineTracks} />
                     <br />
-                    stories from
+                    wikis from
                   </span>{" "}
                   <span className={t.accent}>real builders.</span>
                 </span>
