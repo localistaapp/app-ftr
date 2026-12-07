@@ -15,7 +15,7 @@ export const links: Route.LinksFunction = () => editorialFontLinks;
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Create your profile — Forte" },
+    { title: "Create your profile — Wikific" },
     { name: "robots", content: "noindex" },
   ];
 }

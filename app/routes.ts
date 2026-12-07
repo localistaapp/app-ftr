@@ -1,7 +1,7 @@
 import { type RouteConfig, index, prefix, route } from "@react-router/dev/routes";
 
 // The homepage is the only route at the top level. Every other route lives
-// under /app, so forte.work/<profile name> never collides with a page.
+// under /app, so wikific.com/<profile name> never collides with a page.
 // Profile names are letters and digits only, so they can't contain "/",
 // and "app" itself must stay a reserved name (see docs/database-design.md).
 export default [

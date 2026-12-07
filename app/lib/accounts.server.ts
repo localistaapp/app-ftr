@@ -42,7 +42,7 @@ export type SignInResult =
       name: "claimed" | "existing" | "taken" | "none";
       handle: string | null;
     }
-  /** Logging in (no name given) with a LinkedIn account that has no Forte account: nothing is saved. */
+  /** Logging in (no name given) with a LinkedIn account that has no Wikific account: nothing is saved. */
   | { userId: null; name: "no-account"; handle: null };
 
 /**
@@ -51,7 +51,7 @@ export type SignInResult =
  * transaction: if any step fails, nothing is saved.
  *
  * Without a `requestedName` this is a log-in: a LinkedIn member who has no
- * Forte account yet gets { name: "no-account" } and no user is created.
+ * Wikific account yet gets { name: "no-account" } and no user is created.
  */
 export async function signInWithLinkedIn(
   profile: LinkedInProfile,

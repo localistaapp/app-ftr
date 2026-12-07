@@ -59,7 +59,7 @@ export function ProfileWizard(props: WizardProps) {
                 <span className="text-white/70">Setting up </span>
                 {/* Wraps after the slash first; only a very long name breaks mid-word. */}
                 <span className={`[overflow-wrap:anywhere] ${t.accent}`}>
-                  forte.work/<wbr />
+                  wikific.com/<wbr />
                   {name}
                 </span>
               </h1>
@@ -209,7 +209,7 @@ const linkedInReasons = [
     ),
   },
   {
-    text: "Post Forte stories directly to LinkedIn",
+    text: "Post Wikific stories directly to LinkedIn",
     optional: true,
     icon: (
       <>
@@ -236,7 +236,7 @@ function LinkedInStep(props: WizardProps) {
             </Icon>
           }
         >
-          Link your LinkedIn account to <span className="font-semibold text-ink">forte.work/{name}</span>, so
+          Link your LinkedIn account to <span className="font-semibold text-ink">wikific.com/{name}</span>, so
           the people reading your stories know who wrote them.
         </StepIntro>
         <ConnectPanel {...props} />
@@ -296,7 +296,7 @@ function ConnectPanel({ name, user, hasProfile, nameAvailable, error }: WizardPr
   if (!nameAvailable) {
     return (
       <Notice>
-        <span className="font-semibold">forte.work/{name}</span> is already taken.{" "}
+        <span className="font-semibold">wikific.com/{name}</span> is already taken.{" "}
         {user ? null : (
           <>
             If it's yours,{" "}
@@ -324,7 +324,7 @@ function ConnectPanel({ name, user, hasProfile, nameAvailable, error }: WizardPr
           <input type="hidden" name="intent" value="claim" />
           <input type="hidden" name="name" value={name} />
           <button type="submit" className={`w-full sm:w-auto ${buttonClass(t, "form", "light")}`}>
-            Claim forte.work/{name}
+            Claim wikific.com/{name}
           </button>
         </Form>
       ) : (
@@ -340,7 +340,7 @@ function ConnectPanel({ name, user, hasProfile, nameAvailable, error }: WizardPr
         </a>
       )}
       <p className="m-0 text-[13px] text-muted">
-        LinkedIn shares only your name, photo and email with Forte.
+        LinkedIn shares only your name, photo and email with Wikific.
       </p>
     </div>
   );
@@ -396,7 +396,7 @@ function PreviewStep({
           <div className="min-w-0">
             <p className="m-0 truncate font-semibold text-ink">{user?.displayName ?? name}</p>
             {summary && <p className="m-0 text-[14px] leading-snug text-body">{summary}</p>}
-            <p className="m-0 truncate text-[13px] text-muted">forte.work/{name}</p>
+            <p className="m-0 truncate text-[13px] text-muted">wikific.com/{name}</p>
           </div>
           <span className="ml-auto self-start rounded-full border border-edge px-2.5 py-0.5 text-xs font-medium text-forest">
             Draft
@@ -451,7 +451,7 @@ function StoryStep({ themes }: { themes: StoryTheme[] }) {
         </Icon>
         <span>
           <span aria-hidden="true">* </span>
-          Forte will hide any employer-sensitive content before creating the story and{" "}
+          Wikific will hide any employer-sensitive content before creating the story and{" "}
           <b className="font-semibold">will confirm with you</b> before publishing.
         </span>
       </p>

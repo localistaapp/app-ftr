@@ -12,7 +12,7 @@ function required(name: string): string {
 }
 
 export const env = {
-  /** e.g. http://localhost:3000 or https://forte.work, without a trailing slash. */
+  /** e.g. http://localhost:3000 or https://wikific.com, without a trailing slash. */
   get appOrigin() {
     return required("APP_ORIGIN").replace(/\/+$/, "");
   },

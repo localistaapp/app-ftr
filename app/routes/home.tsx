@@ -9,7 +9,7 @@ export const links: Route.LinksFunction = () => editorialFontLinks;
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Forte — Standout stories from real builders" },
+    { title: "Wikific — Standout stories from real builders" },
     {
       name: "description",
       content:

@@ -1,4 +1,4 @@
-# Forte database design (v1)
+# Wikific database design (v1)
 
 Status: reviewed, decisions applied · Target: PostgreSQL 14.20, shared with the Slimcrust app · Updated 2026-11-28
 
@@ -13,7 +13,7 @@ Each table below traces back to one of these. If a decision changes, the affecte
 | H1 | **LinkedIn is the only sign-in method** in v1. Sign-in methods still live in their own table, so email or Google can be added later without changing `ft_users`. | `ft_identities` |
 | H2 | **A name (handle) is reserved when sign-in finishes** (wizard step 1). Claiming on the homepage only checks availability. | `ft_handles`, `ft_profiles` |
 | H3 | **Names don't change in v1.** A name stays taken for ever, even after the account is deleted, so shared links never point at someone else. A typo is fixed by support for now; changing your name may come later. | `ft_handles` |
-| H4 | **Profiles are public by default, and the owner can switch at any time** between public and private. A private profile can also be opened through a **share link**: the profile URL plus a random hash (`forte.work/<name>?share=<hash>`), so only people given the link can view it. The owner can turn the link on or off, and can generate a new hash to cut off everyone holding the old link. There is no anonymous mode. | `ft_profiles.visibility`, `share_link_enabled`, `share_token` |
+| H4 | **Profiles are public by default, and the owner can switch at any time** between public and private. A private profile can also be opened through a **share link**: the profile URL plus a random hash (`wikific.com/<name>?share=<hash>`), so only people given the link can view it. The owner can turn the link on or off, and can generate a new hash to cut off everyone holding the old link. There is no anonymous mode. | `ft_profiles.visibility`, `share_link_enabled`, `share_token` |
 | H5 | **A story must pass both AI checks to be published:** a confidentiality check (company names, internal systems, exact numbers) and a depth check (follow-up questions the author answers, then a grade). | `ft_story_checks`, `ft_stories` |
 | H6 | **Editing a published story takes it offline** until the new text passes both checks again. Its URL keeps working and shows "being updated". | `ft_stories.status`, `content_hash` |
 | H7 | **Stories start from a theme** (e.g. "A build vs buy decision you helped clear"). Themes live in the database with the seniority levels and domains they suit, so each person is shown the most relevant ones; their profile's seniority and domains drive the choice. | `ft_story_themes`, `ft_stories.template_key`, `ft_profiles.seniority`, `domains` |
@@ -23,7 +23,7 @@ Each table below traces back to one of these. If a decision changes, the affecte
 | H11 | **Recruiters: waitlist only.** "Request recruiter access" saves a lead; no recruiter accounts or search. | `ft_recruiter_leads` |
 | H12 | **Founding members are the first 500 people to publish** a story. They get a permanent number from 1 to 500, never reused. | `ft_profiles.founding_number`, `ft_counters` |
 | H13 | **Deleting an account** takes it offline straight away (stories hidden, sessions ended, LinkedIn tokens removed) and permanently deletes it after 30 days. The name stays retired. AI usage records are kept without the user link, for cost accounting. | `ft_users.status`, `purge_after` |
-| H14 | **App pages live under `/app`.** The homepage is the only top-level route, so `forte.work/<name>` can serve profiles without clashing with a page. `app` is a reserved name. | `ft_handles` (reserved rows) |
+| H14 | **App pages live under `/app`.** The homepage is the only top-level route, so `wikific.com/<name>` can serve profiles without clashing with a page. `app` is a reserved name. | `ft_handles` (reserved rows) |
 
 ### Review decisions (2026-11-28)
 
@@ -34,15 +34,15 @@ Each table below traces back to one of these. If a decision changes, the affecte
 | Route names vs. handles | Move every page except the homepage under `/app` (H14). | `/app/create-profile`, `/app/v1`, `/app/v2`, `/app/test`. |
 | LinkedIn data | Keep the step 1 copy as is. | No change. |
 | Name typos | Accept for now; a name-change feature may come later. | No change. |
-| Shared database | Prefix every Forte object with `ft_`, since the database is shared with Slimcrust. | Applied throughout this doc. |
+| Shared database | Prefix every Wikific object with `ft_`, since the database is shared with Slimcrust. | Applied throughout this doc. |
 | AI spend cap | Default US$30 a month as the initial limit, overridden by an environment variable set on Render. At 70% of the cap, switch new checks to Claude Sonnet 5.5. | H8, sections 4 and 5. |
 | Share link | A random hash in the profile URL; only people with the link can view a private profile. | H4, section 4. |
 | Postgres version | Plan the upgrade next month together with Slimcrust. | Section 6. |
 
 ## 2. Conventions
 
-- **Every Forte database object starts with `ft_`.** That covers tables, indexes, constraints, functions, triggers and sequences, so Forte never collides with Slimcrust's objects in the shared database.
-- **Forte connects as its own database role** (for example `forte_app`). That role owns the `ft_` tables and has no rights on Slimcrust's tables, so a bug in one app can't touch the other's data. Migrations run as the same role.
+- **Every Wikific database object starts with `ft_`.** That covers tables, indexes, constraints, functions, triggers and sequences, so Wikific never collides with Slimcrust's objects in the shared database.
+- **Wikific connects as its own database role** (for example `forte_app`). That role owns the `ft_` tables and has no rights on Slimcrust's tables, so a bug in one app can't touch the other's data. Migrations run as the same role.
 - Primary keys are `uuid` from `gen_random_uuid()` (built in since Postgres 13).
 - Every timestamp is `timestamptz`. Tables that change get `created_at` and `updated_at`, kept current by one trigger.
 - Fixed value sets are `text` with a `check` constraint rather than Postgres enums, which are awkward to change.
@@ -181,7 +181,7 @@ insert into ft_counters (name, value, max_value) values ('founding_member', 0, 5
 
 Who can see a profile and its published stories (H4, H9):
 
-| Visibility | Share link | Owner | Anyone | Anyone with the link (`forte.work/<name>?share=<token>`) | Search engines |
+| Visibility | Share link | Owner | Anyone | Anyone with the link (`wikific.com/<name>?share=<token>`) | Search engines |
 |---|---|---|---|---|---|
 | public | (ignored) | yes | yes | yes | indexed |
 | private | off | yes | no (404) | no (404) | no |
@@ -279,7 +279,7 @@ create table ft_ai_model_prices (
 -- List prices per million tokens. Cache writes are about 1.25x the input price.
 -- Confirm every figure against Anthropic's pricing page before launch; the
 -- Haiku cache prices are estimates (0.1x and 1.25x input), and Haiku costs
--- more for prompts over 100K tokens, which Forte's checks don't reach.
+-- more for prompts over 100K tokens, which Wikific's checks don't reach.
 insert into ft_ai_model_prices values
   ('claude-opus-5-5',   '2026-11-01', 4000000, 20000000, 5000000, 200000),  -- $4 / $20, cache read $0.20
   ('claude-sonnet-5-5', '2026-11-01', 2000000, 10000000, 2500000, 100000),  -- $2 / $10, cache read $0.10

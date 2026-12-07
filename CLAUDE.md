@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Forte: a full-stack React app built on React Router v8 in **framework mode** (SSR on by default), served by a custom Express server. Scaffolded from the official `remix-run/react-router-templates/node-custom-server` template. Styling is Tailwind CSS v4 via `@tailwindcss/vite`.
+Wikific (formerly Forte): a full-stack React app built on React Router v8 in **framework mode** (SSR on by default), served by a custom Express server. Scaffolded from the official `remix-run/react-router-templates/node-custom-server` template. Styling is Tailwind CSS v4 via `@tailwindcss/vite`.
+
+Internal identifiers still say Forte on purpose: the `FORTE_TOKEN_KEY` and `FORTE_AI_MONTHLY_CAP_USD` env vars, the `forte:` key-derivation label in `app/lib/crypto.server.ts` (changing it makes stored tokens undecryptable), the `ft_` database prefix and the migration file names. Leave them unless you migrate them deliberately.
 
 Requires Node 22+ (`.nvmrc`); run `nvm use` first — older Node versions break Vite 8 and the tooling.
 
@@ -14,7 +16,7 @@ Requires Node 22+ (`.nvmrc`); run `nvm use` first — older Node versions break 
 - `npm run build` — production build into `build/client` and `build/server`
 - `npm start` — serve the production build (run `build` first)
 - `npm run typecheck` — `react-router typegen` then `tsc -b`; run this after adding/renaming routes so `+types` imports resolve
-- `npm run db:reset-test-data` — deletes all Forte user data (users, sessions, profiles, claimed names, stories) so sign-up can be tested from scratch; keeps themes, prices, settings and reserved names. Shows counts and asks you to type DELETE; refuses when `APP_ORIGIN` is https
+- `npm run db:reset-test-data` — deletes all Wikific user data (users, sessions, profiles, claimed names, stories) so sign-up can be tested from scratch; keeps themes, prices, settings and reserved names. Shows counts and asks you to type DELETE; refuses when `APP_ORIGIN` is https
 
 There is no linter or test runner configured yet.
 
@@ -34,7 +36,7 @@ Put Express middleware that needs TypeScript or app imports in `server/app.ts`; 
 
 ## Homepage and design system
 
-**Routes.** `/` (`app/routes/home.tsx`) is the live homepage and the only top-level route: every other route lives under `/app` (via `prefix` in `app/routes.ts`), because `forte.work/<profile name>` will serve profiles and must never collide with a page. Keep new routes under `/app`. `/app/v1` and `/app/v2` are `noindex` design experiments kept for comparison; `/app/test` is the template's routing demo. `/app/create-profile?name=<url-encoded name>&step=<1–3>` (`noindex`) is the sign-up wizard (`ProfileWizard` in `app/components/profile-wizard.tsx`), reached from the homepage's claim confirmation dialog; its loader redirects home without a name, and the step lives in the URL so each step is server-rendered. All three landing routes render one shared component, `LandingPage` in `app/components/landing-page.tsx`, so content edits there change every version.
+**Routes.** `/` (`app/routes/home.tsx`) is the live homepage and the only top-level route: every other route lives under `/app` (via `prefix` in `app/routes.ts`), because `wikific.com/<profile name>` will serve profiles and must never collide with a page. Keep new routes under `/app`. `/app/v1` and `/app/v2` are `noindex` design experiments kept for comparison; `/app/test` is the template's routing demo. `/app/create-profile?name=<url-encoded name>&step=<1–3>` (`noindex`) is the sign-up wizard (`ProfileWizard` in `app/components/profile-wizard.tsx`), reached from the homepage's claim confirmation dialog; its loader redirects home without a name, and the step lives in the URL so each step is server-rendered. All three landing routes render one shared component, `LandingPage` in `app/components/landing-page.tsx`, so content edits there change every version.
 
 **`LandingPage` options.** `heroTheme`: `"light"` (pale hero) or `"dark"` (hero on the brand colour). `typeface`: `"classic"` (Source Serif 4 + Inter, solid buttons) or `"editorial"` (Instrument Serif headlines with italic accents, Instrument Sans body, Geist Mono small labels, glass buttons). `/` uses dark + editorial. Sizes, weights, button shapes and field shapes per typeface live in the `typefaces` object (`app/components/ui/typeface.tsx`); hero colours per theme in `heroText`. A route using a typeface must load its fonts with `links` (`editorialFontLinks` or `classicFontLinks`).
 
@@ -52,7 +54,7 @@ Put Express middleware that needs TypeScript or app imports in `server/app.ts`; 
 - The headline word rotates through `headlineTracks` (CSS keyframes `wordSlot` in `app/app.css`, built for exactly 3 words). If you change the count, change the keyframe percentages too; a type check in `landing-page.tsx` fails if it's wrong.
 - The username field types out `exampleNames` letter by letter, then erases each one (JavaScript in `NameRotator`, timings in `typing`; any number of names). It's hidden as soon as the field is focused or has text.
 
-**Icons.** The browser-tab and home-screen icon is the Forte "F" mark (`public/favicon-32.png`, `public/forte-icon-192.png`), linked in `app/root.tsx`.
+**Icons.** The browser-tab and home-screen icon is the Wikific "W" mark (`public/favicon-32.png`, `public/wikific-icon-192.png`), cropped from the logo `public/wikific-logo.png`, linked in `app/root.tsx`.
 
 **Avatars.** The five faces under the hero CTA are `public/avatars/face-1.jpg`…`face-5.jpg` (144×144 square crops), shown as background images over illustrated SVG stand-ins (`avatars` in `landing-page.tsx`), so a missing photo falls back to its illustration. Confirm the photos are licensed for commercial use before launch.
 

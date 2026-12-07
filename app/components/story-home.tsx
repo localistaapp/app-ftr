@@ -115,7 +115,7 @@ export function StoryHome({
                       </h2>
                       <p className="m-0 max-w-[520px] text-body">
                         To publish your profile at{" "}
-                        <span className="font-semibold text-ink">forte.work/{handle}</span>.
+                        <span className="font-semibold text-ink">wikific.com/{handle}</span>.
                       </p>
                     </div>
 
@@ -194,7 +194,7 @@ export function StoryHome({
                         <path d="m8.5 12 2.5 2.5 4.5-5" />
                       </Icon>
                       <span>
-                        * Forte will hide any employer-sensitive content before creating the story and{" "}
+                        * Wikific will hide any employer-sensitive content before creating the story and{" "}
                         <b className="font-semibold">will confirm with you</b> before publishing.
                       </span>
                     </p>

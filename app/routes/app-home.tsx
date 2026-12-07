@@ -20,7 +20,7 @@ import type { Route } from "./+types/app-home";
 export const links: Route.LinksFunction = () => editorialFontLinks;
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Your forté — Forte" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Your forté — Wikific" }, { name: "robots", content: "noindex" }];
 }
 
 /** Only signed-in people who finished setup; everyone else goes where they belong. */

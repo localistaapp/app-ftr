@@ -15,7 +15,7 @@ export function AccountHeader({ profileUrl, signedIn }: { profileUrl: string; si
     <header className="border-b border-line bg-white">
       <div className={`${container} flex items-center justify-between gap-3 py-3 md:py-[18px]`}>
         <a href="/" className="flex shrink-0 items-center no-underline">
-          <img src="/forte-logo.png" alt="Forte.work" className="block h-9 w-auto md:h-11" />
+          <img src="/wikific-logo.png" alt="Wikific" className="block h-9 w-auto md:h-11" />
         </a>
         <nav aria-label="Account" className="flex items-center gap-1 sm:gap-2">
           <a

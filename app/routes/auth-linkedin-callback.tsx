@@ -44,7 +44,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     const token = await exchangeCode(code);
     const profile = await fetchProfile(token.accessToken);
     const result = await signInWithLinkedIn(profile, token, name);
-    // Logging in with a LinkedIn account that has no Forte account: no session.
+    // Logging in with a LinkedIn account that has no Wikific account: no session.
     if (result.userId === null) return redirect("/?login=no-account", { headers });
 
     headers.append("Set-Cookie", await createSession(result.userId, request));

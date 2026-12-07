@@ -1,5 +1,5 @@
 /**
- * Rules for a profile name, the part after forte.work/. Shared by the claim
+ * Rules for a profile name, the part after wikific.com/. Shared by the claim
  * form on the homepage (to explain what's wrong) and the /app/create-profile
  * loader (to reject a hand-edited URL).
  *

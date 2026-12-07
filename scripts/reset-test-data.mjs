@@ -1,4 +1,4 @@
-// Deletes all Forte user data so sign-up can be tested from the beginning.
+// Deletes all Wikific user data so sign-up can be tested from the beginning.
 //
 //   npm run db:reset-test-data
 //
@@ -7,7 +7,7 @@
 // leads; the founding-member counter goes back to 0.
 // Kept: story themes, model prices, app settings and reserved names.
 //
-// Only Forte's ft_ tables are touched (the database is shared with Slimcrust).
+// Only Wikific's ft_ tables are touched (the database is shared with Slimcrust).
 // It shows what will be deleted and asks you to type DELETE before doing
 // anything, runs in one transaction, and refuses to run when APP_ORIGIN is
 // an https:// address (that is, configured as production).

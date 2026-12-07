@@ -25,7 +25,7 @@ export { classicFontLinks, editorialFontLinks, type Typeface } from "./ui/typefa
 
 /**
  * "light": the original design, a pale hero.
- * "dark": hero (and the "A Forte story" card) on the brand colour, with
+ * "dark": hero (and the "A Wikific story" card) on the brand colour, with
  * light text, light buttons and a quieter background animation.
  */
 export type HeroTheme = "light" | "dark";
@@ -249,7 +249,7 @@ function NameClaimForm({
                   : "border border-field"
             }`}
           >
-            <span className="text-base text-muted">forte.work/</span>
+            <span className="text-base text-muted">wikific.com/</span>
             <div className="relative flex min-w-0 flex-1 self-stretch">
               {/* The real placeholder stays for screen readers but is invisible;
                   the animated names show in its place until something is typed. */}
@@ -349,13 +349,13 @@ function ConfirmProfileDialog({
         <div className="flex flex-col gap-3">
           <Eyebrow>Almost there</Eyebrow>
           <h2 id={titleId} className={`m-0 text-forest ${t.display} ${t.cardTitle}`}>
-            Create your <span className={t.accent}>Forte profile?</span>
+            Create your <span className={t.accent}>Wikific profile?</span>
           </h2>
           <p id={descId} className="m-0 text-body">
-            You will now be creating your Forte profile with the URL
+            You will now be creating your Wikific profile with the URL
           </p>
           <p className="m-0 rounded-xl border border-edge bg-mist px-4 py-3 text-base break-all">
-            <span className="text-muted">forte.work/</span>
+            <span className="text-muted">wikific.com/</span>
             <span className="font-semibold text-forest">{name}</span>
           </p>
           <p className="m-0 text-[15px] text-muted">Do you want to continue?</p>
@@ -537,7 +537,7 @@ const steps = [
   },
   {
     title: "Share and get found",
-    body: "Your profile lives at forte.work/yourname. Share stories to LinkedIn in your own words, add the badge to your README, and let recruiters find you by the calls you've made.",
+    body: "Your profile lives at wikific.com/yourname. Share stories to LinkedIn in your own words, add the badge to your README, and let recruiters find you by the calls you've made.",
   },
 ];
 
@@ -571,7 +571,7 @@ const trust = [
   },
   {
     title: "Human-written, always",
-    body: "Forte never writes your stories or posts for you. Nothing is shared without your tap.",
+    body: "Wikific never writes your stories or posts for you. Nothing is shared without your tap.",
   },
   {
     title: "A badge that means something",
@@ -648,7 +648,7 @@ function SiteHeader({ account }: { account: Account }) {
     <header className="border-b border-line bg-white">
       <div className={`${container} flex items-center justify-between gap-4 py-3 md:py-[18px]`}>
         <a href="#top" className="flex items-center no-underline">
-          <img src="/forte-logo.png" alt="Forte.work" className="block h-9 w-auto md:h-11" />
+          <img src="/wikific-logo.png" alt="Wikific" className="block h-9 w-auto md:h-11" />
         </a>
 
         <nav aria-label="Main" className="hidden items-center gap-7 text-[15px] font-medium md:flex">
@@ -689,7 +689,7 @@ function SiteHeader({ account }: { account: Account }) {
       >
         <div className="flex h-full flex-col px-6 pt-3 pb-8">
           <div className="flex items-center justify-between">
-            <img src="/forte-logo.png" alt="" className="block h-9 w-auto" />
+            <img src="/wikific-logo.png" alt="" className="block h-9 w-auto" />
             <button type="button" className={iconButton} aria-label="Close menu" onClick={close}>
               <CloseIcon />
             </button>
@@ -757,7 +757,7 @@ export type LoginNotice = "no-account" | "no-profile" | "cancelled" | "failed";
 
 const loginNoticeText: Record<LoginNotice, string> = {
   "no-account":
-    "That LinkedIn account doesn't have a Forte profile yet. Claim your name below to create one.",
+    "That LinkedIn account doesn't have a Wikific profile yet. Claim your name below to create one.",
   "no-profile": "You're logged in. Choose your name below to finish setting up your profile.",
   cancelled: "Log in was cancelled.",
   failed: "We couldn't log you in with LinkedIn. Please try again.",
@@ -824,7 +824,7 @@ function Page({
                     the animated version below is hidden from them. */}
                 <span className="sr-only">
                   Fact-checked {headlineTracks.slice(0, -1).join(", ")} and{" "}
-                  {headlineTracks[headlineTracks.length - 1]} stories from real builders.
+                  {headlineTracks[headlineTracks.length - 1]} wikis from real builders.
                 </span>
                 <span aria-hidden="true">
                   <span className={hero.headingMuted}>
@@ -836,8 +836,8 @@ function Page({
                 </span>
               </h1>
               <p className={`m-0 max-w-[560px] ${t.lead} ${hero.body}`}>
-                When everything's automated, judgement becomes your forte. Share true
-                stories of engineering impact, get them depth-checked, and get noticed by the
+                When everything's automated, judgement becomes your moat. Share true
+                stories of engineering impact, get them fact-checked, and get noticed by the
                 people who hire.
               </p>
               <NameClaimForm id="hero-name" variant={heroTheme} />
@@ -862,12 +862,12 @@ function Page({
                       </div>
                       <div>
                         <p className="m-0 text-[15px] font-semibold">Meera Iyer</p>
-                        <p className="m-0 text-[13px] text-muted">forte.work/meera</p>
+                        <p className="m-0 text-[13px] text-muted">wikific.com/meera</p>
                       </div>
                     </div>
                     <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-mint px-[11px] py-[5px] text-[13px] font-semibold text-forest">
                       <CheckIcon />
-                      Depth-checked
+                      Fact-checked
                     </span>
                   </div>
                   <h2 className={`m-0 text-ink ${t.display} ${t.cardTitle}`}>
@@ -951,7 +951,7 @@ function Page({
         <section className="bg-white">
           <div className={`${container} flex flex-col gap-10 py-16 sm:py-24`}>
             <div className="flex max-w-[720px] flex-col gap-3">
-              <Eyebrow>Why Forte</Eyebrow>
+              <Eyebrow>Why Wikific</Eyebrow>
               <SectionHeading>Code is cheap. Judgement isn't.</SectionHeading>
             </div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-6">
@@ -964,7 +964,7 @@ function Page({
                 <p className="m-0 text-body">Sounds like everyone else, and platforms are cutting its reach.</p>
               </div>
               <div className={`flex flex-col gap-2.5 rounded-2xl p-7 ${dark ? "bg-brand" : "bg-forest"}`}>
-                <h3 className="m-0 text-lg font-semibold text-white">A Forte story</h3>
+                <h3 className="m-0 text-lg font-semibold text-white">A Wikific story</h3>
                 <p className="m-0 text-sage">
                   A real decision, in your words, checked in depth. Proof of how you think.
                 </p>
@@ -1060,7 +1060,7 @@ function Page({
               Show what you're made of, <span className={t.accent}>and why.</span>
             </h2>
             <p className={`m-0 max-w-[620px] text-sage ${t.closingLead}`}>
-              Be one of the first 500 founding builders to publish a story. Founding members keep a
+              Be one of the first 500 founding builders to publish a wiki. Founding members keep a
               permanent mark on their profile.
             </p>
             <NameClaimForm id="cta-name" variant="dark" centered />
@@ -1070,7 +1070,7 @@ function Page({
 
       <footer className="border-t border-line bg-white">
         <div className={`${container} flex flex-wrap items-center justify-between gap-5 py-10`}>
-          <img src="/forte-logo.png" alt="Forte.work" className="block h-[34px] w-auto" />
+          <img src="/wikific-logo.png" alt="Wikific" className="block h-[34px] w-auto" />
           <nav aria-label="Footer" className="flex flex-wrap gap-6 text-sm">
             {[
               { href: "#how", label: "How it works" },

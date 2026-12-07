@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "forte-dev",
+      "name": "wikific-dev",
       "runtimeExecutable": "bash",
       "runtimeArgs": [
         "-c",
